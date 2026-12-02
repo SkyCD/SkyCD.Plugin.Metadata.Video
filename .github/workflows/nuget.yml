@@ -54,6 +54,22 @@ jobs:
             dotnet test $project --configuration Release --no-restore
           }
       - run: dotnet pack "$PLUGIN_PROJECT" --configuration Release --no-restore --output artifacts
+      - name: Verify packaged Windows x64 decoder paths
+        shell: pwsh
+        run: |
+          $package = Get-ChildItem artifacts -Filter '*.nupkg' | Select-Object -First 1
+          $archive = [System.IO.Compression.ZipFile]::OpenRead($package.FullName)
+          try {
+            foreach ($library in 'OpenCvSharpExtern.dll', 'opencv_videoio_ffmpeg4130_64.dll') {
+              $entries = @($archive.Entries | Where-Object Name -eq $library)
+              $expected = "lib/net10.0/runtimes/win-x64/native/$library"
+              if ($entries.Count -ne 1 -or $entries[0].FullName -cne $expected) {
+                throw "Expected exactly one $library entry at $expected."
+              }
+            }
+          } finally {
+            $archive.Dispose()
+          }
       - name: Validate the tag and select the release package
         if: github.ref_type == 'tag' || inputs.version != ''
         shell: pwsh
