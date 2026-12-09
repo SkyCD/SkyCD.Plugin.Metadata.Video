@@ -23,22 +23,20 @@ public class VideoPosterPluginTests
         Assert.Equal(VideoSchema.Extensions, descriptor.Extensions);
         Assert.Equal("skycd.video.preview", descriptor.Schema.Id);
         Assert.Equal(1, descriptor.Schema.Version);
-        Assert.Empty(descriptor.Schema.Fields);
         Assert.False(descriptor.IsOptIn);
-        Assert.True(descriptor.IndexTimePreview, "The add/index pass must collect the poster like other previews.");
+        Assert.Equal(MetadataPropertyNames.Preview, Assert.Single(descriptor.Schema.Fields).Key);
     }
 
     [Fact]
     public async Task WithoutADecoder_ReturnsNoArtifactAndNeverReadsTheSource()
     {
         var video = VideoFixtures.Mp4();
-        var source = new ByteArrayMediaSource(video);
+        var source = new ByteArrayMetadataStream(video);
         var plugin = new VideoPosterPlugin(VideoPluginOptions.Default, new StubExtractor(available: false));
 
-        var result = await plugin.GeneratePreviewAsync(
-            new MediaItem(".mp4", "video/mp4", video.Length), source, null, CancellationToken.None);
+        var result = await VideoMetadataPluginTests.GetPosterAsync(plugin, ".mp4", "video/mp4", source, CancellationToken.None);
 
-        Assert.Empty(result.Artifacts);
+        Assert.Null(result);
         Assert.Equal(0, source.ChargedBytes);
     }
 
@@ -49,13 +47,9 @@ public class VideoPosterPluginTests
         var extractor = new StubExtractor(available: true, frame: VideoFixtures.JpegFrame);
         var plugin = new VideoPosterPlugin(VideoPluginOptions.Default, extractor);
 
-        var result = await plugin.GeneratePreviewAsync(
-            new MediaItem(".mp4", "video/mp4", video.Length),
-            new ByteArrayMediaSource(video),
-            null,
-            CancellationToken.None);
+        var result = await VideoMetadataPluginTests.GetPosterAsync(plugin, ".mp4", "video/mp4", new ByteArrayMetadataStream(video), CancellationToken.None);
 
-        var artifact = Assert.Single(result.Artifacts);
+        var artifact = Assert.IsType<MediaPreviewArtifact>(result);
         Assert.Equal("image/jpeg", artifact.ContentType);
         Assert.Equal(VideoFixtures.JpegFrame, artifact.Data.ToArray());
     }
@@ -67,11 +61,7 @@ public class VideoPosterPluginTests
         var options = new VideoPluginOptions(maxPosterDimension: 320, posterTimestampSeconds: 2.5);
         var extractor = new StubExtractor(available: true, frame: VideoFixtures.JpegFrame);
 
-        await new VideoPosterPlugin(options, extractor).GeneratePreviewAsync(
-            new MediaItem(".mp4", "video/mp4", video.Length),
-            new ByteArrayMediaSource(video),
-            null,
-            CancellationToken.None);
+        await VideoMetadataPluginTests.GetPosterAsync(new VideoPosterPlugin(options, extractor), ".mp4", "video/mp4", new ByteArrayMetadataStream(video), CancellationToken.None);
 
         Assert.Equal(video, extractor.PipedBytes);
         Assert.Equal(320, extractor.MaxDimension);
@@ -85,13 +75,9 @@ public class VideoPosterPluginTests
         var options = new VideoPluginOptions(maxPosterSourceBytes: video.Length - 1);
         var extractor = new StubExtractor(available: true, frame: VideoFixtures.JpegFrame);
 
-        var result = await new VideoPosterPlugin(options, extractor).GeneratePreviewAsync(
-            new MediaItem(".mp4", "video/mp4", video.Length),
-            new ByteArrayMediaSource(video),
-            null,
-            CancellationToken.None);
+        var result = await VideoMetadataPluginTests.GetPosterAsync(new VideoPosterPlugin(options, extractor), ".mp4", "video/mp4", new ByteArrayMetadataStream(video), CancellationToken.None);
 
-        Assert.Empty(result.Artifacts);
+        Assert.Null(result);
         Assert.Equal(0, extractor.Calls);
     }
 
@@ -101,13 +87,9 @@ public class VideoPosterPluginTests
         var video = VideoFixtures.Mp4();
         var plugin = new VideoPosterPlugin(VideoPluginOptions.Default, new StubExtractor(available: true, frame: null));
 
-        var result = await plugin.GeneratePreviewAsync(
-            new MediaItem(".mp4", "video/mp4", video.Length),
-            new ByteArrayMediaSource(video),
-            null,
-            CancellationToken.None);
+        var result = await VideoMetadataPluginTests.GetPosterAsync(plugin, ".mp4", "video/mp4", new ByteArrayMetadataStream(video), CancellationToken.None);
 
-        Assert.Empty(result.Artifacts);
+        Assert.Null(result);
     }
 
     [Fact]
@@ -117,11 +99,7 @@ public class VideoPosterPluginTests
         var plugin = new VideoPosterPlugin(VideoPluginOptions.Default, extractor);
         var video = VideoFixtures.NotVideo();
 
-        await Assert.ThrowsAsync<VideoDecodeException>(() => plugin.GeneratePreviewAsync(
-            new MediaItem(".mp4", "video/mp4", video.Length),
-            new ByteArrayMediaSource(video),
-            null,
-            CancellationToken.None));
+        await Assert.ThrowsAsync<VideoDecodeException>(() => VideoMetadataPluginTests.GetPosterAsync(plugin, ".mp4", "video/mp4", new ByteArrayMetadataStream(video), CancellationToken.None));
 
         Assert.Equal(0, extractor.Calls);
     }
@@ -130,14 +108,13 @@ public class VideoPosterPluginTests
     public async Task CancelledToken_StopsBeforeReadingTheSource()
     {
         var video = VideoFixtures.Mp4();
-        var source = new ByteArrayMediaSource(video);
+        var source = new ByteArrayMetadataStream(video);
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
 
         var plugin = new VideoPosterPlugin(VideoPluginOptions.Default, new StubExtractor(available: true));
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => plugin.GeneratePreviewAsync(
-            new MediaItem(".mp4", "video/mp4", video.Length), source, null, cancelled.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => VideoMetadataPluginTests.GetPosterAsync(plugin, ".mp4", "video/mp4", source, cancelled.Token));
 
         Assert.Equal(0, source.ChargedBytes);
     }
@@ -166,11 +143,10 @@ public class VideoPosterPluginTests
             new FFmpegFrameExtractor(new VideoPluginOptions(ffmpegPath: missing)));
 
         var video = VideoFixtures.Mp4();
-        var source = new ByteArrayMediaSource(video);
-        var result = await plugin.GeneratePreviewAsync(
-            new MediaItem(".mp4", "video/mp4", video.Length), source, null, CancellationToken.None);
+        var source = new ByteArrayMetadataStream(video);
+        var result = await VideoMetadataPluginTests.GetPosterAsync(plugin, ".mp4", "video/mp4", source, CancellationToken.None);
 
-        Assert.Empty(result.Artifacts);
+        Assert.Null(result);
         Assert.Equal(0, source.ChargedBytes);
     }
 

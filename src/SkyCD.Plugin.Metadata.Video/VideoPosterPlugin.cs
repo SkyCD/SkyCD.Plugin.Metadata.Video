@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
@@ -19,8 +20,20 @@ namespace SkyCD.Plugin.Metadata.Video;
 /// no artifact: the metadata result stands on its own and the browser shows the honest "no preview stored"
 /// state. Nothing is ever downloaded.
 /// </remarks>
-public sealed class VideoPosterPlugin : IMediaPreviewCapability, IMediaPreviewAvailability
+public sealed class VideoPosterPlugin : IMetadataGatherer
 {
+    public string SourceId => Descriptor.Schema.Id;
+    public string DisplayName => "Video Poster";
+    public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
+    public MediaDescriptor FileDescriptor => Descriptor;
+
+    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
+        IDictionary<string, object> properties) => input.FileName is not null;
+
+    Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
+        IDictionary<string, object> properties, CancellationToken cancellationToken) =>
+        Task.FromResult(MetadataGatheringResult.Skip(SourceId));
+
     private const int PipeChunkBytes = 256 * 1024;
 
     private readonly VideoPluginOptions options;
@@ -44,75 +57,56 @@ public sealed class VideoPosterPlugin : IMediaPreviewCapability, IMediaPreviewAv
     }
 
     public MediaDescriptor Descriptor =>
-        new(VideoSchema.Extensions, VideoSchema.ContentTypes, VideoSchema.Preview, IndexTimePreview: true);
+        new(VideoSchema.Extensions, VideoSchema.ContentTypes, VideoSchema.Preview);
 
-    /// <summary>
-    /// Short, user-safe reason for the host log when no decoder can run. The per-file extraction
-    /// itself stays silent and metadata-only; the host warns once per plugin (issue #1202).
-    /// </summary>
-    public string? PreviewUnavailableReason => extractor.IsAvailable ? null : "poster decoder unavailable";
-
-    public async Task<MediaPreviewResult> GeneratePreviewAsync(
-        MediaItem item,
-        IMediaSource source,
-        IProgress<MediaProgress>? progress,
-        CancellationToken cancellationToken)
+    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
+        IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(item);
-        ArgumentNullException.ThrowIfNull(source);
+        if (!IsSupported(target, input, properties))
+            return MetadataGatheringResult.Skip(SourceId);
+
         cancellationToken.ThrowIfCancellationRequested();
 
         if (!extractor.IsAvailable)
         {
-            return new MediaPreviewResult([]);
+            return MetadataGatheringResult.Skip(SourceId);
         }
 
-        var length = source.Length > 0 ? source.Length : item.Length;
+        var source = input.Stream;
+        var length = source.CanSeek ? source.Length : 0;
         if (length <= 0 || length > options.MaxPosterSourceBytes)
         {
             // Too large to hand to a decoder within the host budget; metadata-only is the documented outcome.
-            progress?.Report(new MediaProgress(1));
-            return new MediaPreviewResult([]);
+            input.Progress?.Report(new MediaProgress(1));
+            return MetadataGatheringResult.Skip(SourceId);
         }
 
         // Probe first so a source that is not a readable video container never reaches the decoder.
-        _ = await VideoProber.ProbeAsync(item, source, options, cancellationToken).ConfigureAwait(false);
-        progress?.Report(new MediaProgress(0.3));
+        _ = await VideoProber.ProbeAsync(input, options, cancellationToken).ConfigureAwait(false);
+        input.Progress?.Report(new MediaProgress(0.3));
 
         var frame = await extractor.ExtractJpegAsync(
-            (stream, token) => PipeSourceAsync(source, stream, length, token),
+            (stream, token) => PipeSourceAsync(input, stream, length, token),
             options.PosterTimestampSeconds,
             options.MaxPosterDimension,
             cancellationToken).ConfigureAwait(false);
 
-        progress?.Report(new MediaProgress(1));
+        input.Progress?.Report(new MediaProgress(1));
 
         if (frame is null || frame.Length == 0)
         {
-            return new MediaPreviewResult([]);
+            return MetadataGatheringResult.Skip(SourceId);
         }
 
-        return new MediaPreviewResult([new MediaPreviewArtifact("image/jpeg", frame)]);
+        properties[MetadataPropertyNames.Preview] = new MediaPreviewArtifact("image/jpeg", frame);
+        return MetadataGatheringResult.Success(SourceId);
     }
 
-    private static async Task PipeSourceAsync(IMediaSource source, Stream target, long length, CancellationToken cancellationToken)
+    private static async Task PipeSourceAsync(MetadataGatheringInput input, Stream target, long length,
+        CancellationToken cancellationToken)
     {
-        var offset = 0L;
-        while (offset < length)
-        {
-            cancellationToken.ThrowIfCancellationRequested();
-
-            var count = (int)Math.Min(PipeChunkBytes, length - offset);
-            var chunk = await source.ReadAsync(offset, count, cancellationToken).ConfigureAwait(false);
-            if (chunk.IsEmpty)
-            {
-                break;
-            }
-
-            await target.WriteAsync(chunk, cancellationToken).ConfigureAwait(false);
-            offset += chunk.Length;
-        }
-
+        using var range = input.OpenFileStream(0, length);
+        await range.CopyToAsync(target, PipeChunkBytes, cancellationToken).ConfigureAwait(false);
         await target.FlushAsync(cancellationToken).ConfigureAwait(false);
     }
 }

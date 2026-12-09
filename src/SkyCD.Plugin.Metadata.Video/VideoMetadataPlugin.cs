@@ -24,21 +24,12 @@ public sealed class VideoMetadataPlugin : IMetadataGatherer
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
     public MediaDescriptor FileDescriptor => Descriptor;
 
-    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input) =>
-        input.File is not null && input.FileSource is not null;
+    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
+        IDictionary<string, object> properties) => input.FileName is not null;
 
     Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
-        IDictionary<string, string> properties, CancellationToken cancellationToken) =>
-        Task.FromResult(MetadataGatheringResult.Success(SourceId, null, NoFacts));
-
-    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
-        IDictionary<string, string> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
-    {
-        var data = await ExtractAsync(input.File!, input.FileSource!, input.Progress, cancellationToken).ConfigureAwait(false);
-        return new MetadataGatheringResult(SourceId, null, true, NoFacts, null) { Extraction = data };
-    }
-
-    private static readonly IReadOnlyDictionary<string, string> NoFacts = new Dictionary<string, string>();
+        IDictionary<string, object> properties, CancellationToken cancellationToken) =>
+        Task.FromResult(MetadataGatheringResult.Skip(SourceId));
 
     private readonly VideoPluginOptions options;
 
@@ -55,77 +46,73 @@ public sealed class VideoMetadataPlugin : IMetadataGatherer
     public MediaDescriptor Descriptor =>
         new(VideoSchema.Extensions, VideoSchema.ContentTypes, VideoSchema.Metadata);
 
-    public async Task<MediaExtractionResult> ExtractAsync(
-        MediaItem item,
-        IMediaSource source,
-        IProgress<MediaProgress>? progress,
-        CancellationToken cancellationToken)
+    public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
+        IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
     {
-        var probe = await VideoProber.ProbeAsync(item, source, options, cancellationToken).ConfigureAwait(false);
-        progress?.Report(new MediaProgress(0.8));
+        if (!IsSupported(target, input, properties))
+            return MetadataGatheringResult.Skip(SourceId);
 
-        var values = new List<MediaMetadataValue>
-        {
-            new(VideoSchema.Container, MediaMetadataType.Text, Text: probe.Container)
-        };
+        cancellationToken.ThrowIfCancellationRequested();
+        if (!input.Stream.CanSeek)
+            return MetadataGatheringResult.Skip(SourceId);
 
-        AddText(values, VideoSchema.VideoCodec, probe.VideoCodec);
-        AddText(values, VideoSchema.AudioCodec, probe.AudioCodec);
-        AddText(values, VideoSchema.Title, probe.Title);
-        AddInteger(values, VideoSchema.Width, probe.Width);
-        AddInteger(values, VideoSchema.Height, probe.Height);
-        AddInteger(values, VideoSchema.Bitrate, probe.BitrateKbps);
+        var probe = await VideoProber.ProbeAsync(input, options, cancellationToken).ConfigureAwait(false);
+        input.Progress?.Report(new MediaProgress(0.8));
+
+        properties[VideoSchema.Container] = probe.Container;
+
+        AddText(properties, VideoSchema.VideoCodec, probe.VideoCodec);
+        AddText(properties, VideoSchema.AudioCodec, probe.AudioCodec);
+        AddText(properties, VideoSchema.Title, probe.Title);
+        AddInteger(properties, VideoSchema.Width, probe.Width);
+        AddInteger(properties, VideoSchema.Height, probe.Height);
+        AddInteger(properties, VideoSchema.Bitrate, probe.BitrateKbps);
 
         // Rotation is meaningful at zero — it means the container declared the video upright — so unlike the
         // other counts it is published whenever present. Containers with no rotation concept omit it.
         if (probe.RotationDegrees is { } rotation)
         {
-            values.Add(new MediaMetadataValue(
-                VideoSchema.RotationDegrees, MediaMetadataType.Integer, Integer: rotation));
+            properties[VideoSchema.RotationDegrees] = rotation;
         }
 
         if (probe.DurationSeconds is > 0)
         {
             // Rounded to milliseconds: exact enough to display and sort, stable as a cached value.
-            values.Add(new MediaMetadataValue(
-                VideoSchema.Duration, MediaMetadataType.Number, Number: Math.Round(probe.DurationSeconds.Value, 3)));
+            properties[VideoSchema.Duration] = Math.Round(probe.DurationSeconds.Value, 3);
         }
 
         if (probe.FrameRate is > 0)
         {
-            values.Add(new MediaMetadataValue(
-                VideoSchema.FrameRate, MediaMetadataType.Number, Number: probe.FrameRate.Value));
+            properties[VideoSchema.FrameRate] = probe.FrameRate.Value;
         }
 
         if (probe.VideoStreamCount > 0)
         {
-            values.Add(new MediaMetadataValue(
-                VideoSchema.VideoStreamCount, MediaMetadataType.Integer, Integer: probe.VideoStreamCount));
+            properties[VideoSchema.VideoStreamCount] = probe.VideoStreamCount;
         }
 
         if (probe.AudioStreamCount > 0)
         {
-            values.Add(new MediaMetadataValue(
-                VideoSchema.AudioStreamCount, MediaMetadataType.Integer, Integer: probe.AudioStreamCount));
+            properties[VideoSchema.AudioStreamCount] = probe.AudioStreamCount;
         }
 
-        progress?.Report(new MediaProgress(1));
-        return new MediaExtractionResult(values);
+        input.Progress?.Report(new MediaProgress(1));
+        return MetadataGatheringResult.Success(SourceId);
     }
 
-    private static void AddText(List<MediaMetadataValue> values, string key, string? text)
+    private static void AddText(IDictionary<string, object> properties, string key, string? text)
     {
         if (!string.IsNullOrWhiteSpace(text))
         {
-            values.Add(new MediaMetadataValue(key, MediaMetadataType.Text, Text: text));
+            properties[key] = text;
         }
     }
 
-    private static void AddInteger(List<MediaMetadataValue> values, string key, int? number)
+    private static void AddInteger(IDictionary<string, object> properties, string key, int? number)
     {
         if (number is > 0)
         {
-            values.Add(new MediaMetadataValue(key, MediaMetadataType.Integer, Integer: number));
+            properties[key] = number.Value;
         }
     }
 }

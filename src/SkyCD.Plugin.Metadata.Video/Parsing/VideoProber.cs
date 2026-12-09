@@ -19,18 +19,15 @@ namespace SkyCD.Plugin.Metadata.Video.Parsing;
 internal static class VideoProber
 {
     public static async Task<VideoProbe> ProbeAsync(
-        MediaItem item,
-        IMediaSource source,
+        MetadataGatheringInput input,
         VideoPluginOptions options,
         CancellationToken cancellationToken)
     {
-        ArgumentNullException.ThrowIfNull(item);
-        ArgumentNullException.ThrowIfNull(source);
         cancellationToken.ThrowIfCancellationRequested();
 
-        var reader = new VideoSourceReader(source, item);
+        var reader = new VideoSourceReader(input);
         var header = await reader.ReadAsync(0, 64, cancellationToken).ConfigureAwait(false);
-        var container = DetectContainer(header.Span, item.Extension);
+        var container = DetectContainer(header.Span, System.IO.Path.GetExtension(input.FileName) ?? string.Empty);
 
         return container switch
         {

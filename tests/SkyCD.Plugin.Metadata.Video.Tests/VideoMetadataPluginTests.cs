@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.Linq;
 using System.Threading;
@@ -63,17 +64,17 @@ public class VideoMetadataPluginTests
     [Fact]
     public async Task Mp4WithTrailingMovieBox_IsStillReadBySkippingTheMediaPayload()
     {
-        var source = new ByteArrayMediaSource(VideoFixtures.Mp4(videoFirst: false, mdatBytes: 2 * 1024 * 1024));
+        var source = new ByteArrayMetadataStream(VideoFixtures.Mp4(videoFirst: false, mdatBytes: 2 * 1024 * 1024));
+        var sourceLength = source.Length;
 
-        var result = await new VideoMetadataPlugin().ExtractAsync(
-            new MediaItem(".mp4", "video/mp4", source.Length), source, null, CancellationToken.None);
+        var result = await GatherAsync(new VideoMetadataPlugin(), ".mp4", "video/mp4", source, CancellationToken.None);
 
         Assert.Equal(5.0, Number(result, VideoSchema.Duration));
         Assert.Equal(1920L, Integer(result, VideoSchema.Width));
 
         // Walking the atom tree must not read the media payload it skips over.
         Assert.True(source.ChargedBytes < 64 * 1024,
-            $"Reading metadata charged {source.ChargedBytes} bytes of a {source.Length} byte file.");
+            $"Reading metadata charged {source.ChargedBytes} bytes of a {sourceLength} byte file.");
     }
 
     [Fact]
@@ -251,12 +252,11 @@ public class VideoMetadataPluginTests
     public async Task CancelledToken_StopsBeforeReadingTheSource()
     {
         var video = VideoFixtures.Mp4();
-        var source = new ByteArrayMediaSource(video);
+        var source = new ByteArrayMetadataStream(video);
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => new VideoMetadataPlugin().ExtractAsync(
-            new MediaItem(".mp4", "video/mp4", video.Length), source, null, cancelled.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => GatherAsync(new VideoMetadataPlugin(), ".mp4", "video/mp4", source, cancelled.Token));
 
         Assert.Equal(0, source.ChargedBytes);
     }
@@ -265,10 +265,9 @@ public class VideoMetadataPluginTests
     public async Task MetadataReading_ChargesOnlyForTheHeadersItWalks()
     {
         var video = VideoFixtures.Mp4(mdatBytes: 4 * 1024 * 1024);
-        var source = new ByteArrayMediaSource(video);
+        var source = new ByteArrayMetadataStream(video);
 
-        var result = await new VideoMetadataPlugin().ExtractAsync(
-            new MediaItem(".mp4", "video/mp4", video.Length), source, null, CancellationToken.None);
+        var result = await GatherAsync(new VideoMetadataPlugin(), ".mp4", "video/mp4", source, CancellationToken.None);
 
         Assert.Equal(5.0, Number(result, VideoSchema.Duration));
         Assert.True(source.ChargedBytes < 64 * 1024,
@@ -279,10 +278,9 @@ public class VideoMetadataPluginTests
     public async Task ExhaustedHostBudget_SurfacesAsAProviderFailure()
     {
         var video = VideoFixtures.Mp4();
-        var source = new ByteArrayMediaSource(video, budget: 8);
+        var source = new ByteArrayMetadataStream(video, budget: 8);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => new VideoMetadataPlugin().ExtractAsync(
-            new MediaItem(".mp4", "video/mp4", video.Length), source, null, CancellationToken.None));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => GatherAsync(new VideoMetadataPlugin(), ".mp4", "video/mp4", source, CancellationToken.None));
     }
 
     [Fact]
@@ -297,16 +295,8 @@ public class VideoMetadataPluginTests
         {
             var result = await ExtractAsync(video, ".mp4", null);
 
-            Assert.NotEmpty(result.Values);
-            foreach (var value in result.Values)
-            {
-                var field = schema.Fields.SingleOrDefault(candidate => candidate.Key == value.Key);
-                Assert.NotNull(field);
-                Assert.Equal(field!.Type, value.Type);
-            }
-
-            Assert.Equal(result.Values.Count,
-                result.Values.Select(value => value.Key).Distinct(StringComparer.Ordinal).Count());
+            Assert.NotEmpty(result);
+            Assert.All(result.Keys, key => Assert.Contains(schema.Fields, field => field.Key == key));
         }
     }
 
@@ -321,19 +311,36 @@ public class VideoMetadataPluginTests
         Assert.Equal(before, video);
     }
 
-    internal static Task<MediaExtractionResult> ExtractAsync(byte[] video, string extension, string? contentType) =>
-        new VideoMetadataPlugin().ExtractAsync(
-            new MediaItem(extension, contentType, video.Length),
-            new ByteArrayMediaSource(video),
-            progress: null,
-            CancellationToken.None);
+    internal static Task<Dictionary<string, object>> ExtractAsync(byte[] video, string extension, string? contentType) =>
+        GatherAsync(new VideoMetadataPlugin(), extension, contentType, new ByteArrayMetadataStream(video), CancellationToken.None);
 
-    internal static string? Text(MediaExtractionResult result, string key) =>
-        result.Values.FirstOrDefault(value => value.Key == key)?.Text;
+    internal static async Task<MediaPreviewArtifact?> GetPosterAsync(VideoPosterPlugin plugin, string extension,
+        string? contentType, ByteArrayMetadataStream source, CancellationToken token)
+    {
+        var properties = await GatherAsync(plugin, extension, contentType, source, token);
+        return properties.GetValueOrDefault(MetadataPropertyNames.Preview) as MediaPreviewArtifact;
+    }
 
-    internal static long? Integer(MediaExtractionResult result, string key) =>
-        result.Values.FirstOrDefault(value => value.Key == key)?.Integer;
+    private static async Task<Dictionary<string, object>> GatherAsync(IMetadataGatherer gatherer, string extension,
+        string? contentType, ByteArrayMetadataStream source, CancellationToken token)
+    {
+        using (source)
+        using (var input = new MetadataGatheringInput("fixture" + extension, source))
+        {
+            var properties = new Dictionary<string, object>();
+            if (contentType is not null) properties["ContentType"] = contentType;
+            await gatherer.GatherAsync(MetadataTarget.FilePath("fixture" + extension), properties, input, token);
+            properties.Remove("ContentType");
+            return properties;
+        }
+    }
 
-    internal static double? Number(MediaExtractionResult result, string key) =>
-        result.Values.FirstOrDefault(value => value.Key == key)?.Number;
+    internal static string? Text(Dictionary<string, object> properties, string key) =>
+        properties.GetValueOrDefault(key) as string;
+
+    internal static long? Integer(Dictionary<string, object> properties, string key) =>
+        properties.TryGetValue(key, out var value) ? Convert.ToInt64(value) : null;
+
+    internal static double? Number(Dictionary<string, object> properties, string key) =>
+        properties.GetValueOrDefault(key) as double?;
 }
