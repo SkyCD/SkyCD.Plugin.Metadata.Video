@@ -1,3 +1,4 @@
+using System.Collections.Generic;
 using System;
 using System.IO;
 using System.Threading;
@@ -112,13 +113,9 @@ public class OpenCvFrameExtractorTests
         var options = new VideoPluginOptions(maxPosterDimension: 32);
         var plugin = new VideoPosterPlugin(options, new OpenCvFrameExtractor(options));
 
-        var result = await plugin.GeneratePreviewAsync(
-            new MediaItem(".avi", "video/x-msvideo", clip.Length),
-            new ByteArrayMediaSource(clip),
-            null,
-            CancellationToken.None);
+        var result = await VideoMetadataPluginTests.GetPosterAsync(plugin, ".avi", "video/x-msvideo", new ByteArrayMetadataStream(clip), CancellationToken.None);
 
-        var artifact = Assert.Single(result.Artifacts);
+        var artifact = Assert.IsType<MediaPreviewArtifact>(result);
         Assert.Equal("image/jpeg", artifact.ContentType);
         Assert.NotEmpty(artifact.Data.ToArray());
     }

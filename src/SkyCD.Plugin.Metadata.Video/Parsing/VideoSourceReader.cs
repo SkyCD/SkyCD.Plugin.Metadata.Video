@@ -7,7 +7,7 @@ using SkyCD.Plugin.Metadata.Video.Exceptions;
 namespace SkyCD.Plugin.Metadata.Video.Parsing;
 
 /// <summary>
-/// Bounded random-access reader over the host's <see cref="IMediaSource"/>.
+/// Bounded random-access reader over the host's <see cref="MetadataGatheringInput"/>.
 /// </summary>
 /// <remarks>
 /// Video containers are gigabytes while their metadata is kilobytes, so readers walk atom and element trees
@@ -18,14 +18,12 @@ namespace SkyCD.Plugin.Metadata.Video.Parsing;
 /// </remarks>
 internal sealed class VideoSourceReader
 {
-    private readonly IMediaSource source;
+    private readonly MetadataGatheringInput input;
 
-    public VideoSourceReader(IMediaSource source, MediaItem item)
+    public VideoSourceReader(MetadataGatheringInput input)
     {
-        this.source = source ?? throw new ArgumentNullException(nameof(source));
-        ArgumentNullException.ThrowIfNull(item);
-
-        Length = source.Length > 0 ? source.Length : item.Length;
+        this.input = input ?? throw new ArgumentNullException(nameof(input));
+        Length = input.Stream.Length;
         if (Length <= 0)
         {
             throw new VideoDecodeException("the source is empty");
@@ -45,7 +43,11 @@ internal sealed class VideoSourceReader
         }
 
         var clamped = (int)Math.Min(count, Length - offset);
-        return await source.ReadAsync(offset, clamped, cancellationToken).ConfigureAwait(false);
+        using var range = input.OpenFileStream(offset, clamped);
+        var buffer = new byte[clamped];
+        var read = await range.ReadAtLeastAsync(buffer, clamped, false, cancellationToken)
+            .ConfigureAwait(false);
+        return buffer.AsMemory(0, read);
     }
 
     public async Task<byte[]> ReadBytesAsync(long offset, int count, CancellationToken cancellationToken)

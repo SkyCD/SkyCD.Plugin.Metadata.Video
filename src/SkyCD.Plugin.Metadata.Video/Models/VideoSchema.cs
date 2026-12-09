@@ -41,20 +41,20 @@ public static class VideoSchema
 
     public static MediaMetadataSchema Metadata { get; } = new(MetadataSchemaId, MetadataSchemaVersion,
     [
-        new MediaMetadataField(Container, MediaMetadataType.Text),
-        new MediaMetadataField(Duration, MediaMetadataType.Number, "s"),
-        new MediaMetadataField(Width, MediaMetadataType.Integer, "px"),
-        new MediaMetadataField(Height, MediaMetadataType.Integer, "px"),
-        new MediaMetadataField(RotationDegrees, MediaMetadataType.Integer, "deg"),
-        new MediaMetadataField(VideoCodec, MediaMetadataType.Text),
-        new MediaMetadataField(AudioCodec, MediaMetadataType.Text),
-        new MediaMetadataField(FrameRate, MediaMetadataType.Number, "fps"),
-        new MediaMetadataField(Bitrate, MediaMetadataType.Integer, "kbps"),
-        new MediaMetadataField(VideoStreamCount, MediaMetadataType.Integer),
-        new MediaMetadataField(AudioStreamCount, MediaMetadataType.Integer),
-        new MediaMetadataField(Title, MediaMetadataType.Text)
+        new MediaMetadataField(Container),
+        new MediaMetadataField(Duration, "s"),
+        new MediaMetadataField(Width, "px"),
+        new MediaMetadataField(Height, "px"),
+        new MediaMetadataField(RotationDegrees, "deg"),
+        new MediaMetadataField(VideoCodec),
+        new MediaMetadataField(AudioCodec),
+        new MediaMetadataField(FrameRate, "fps"),
+        new MediaMetadataField(Bitrate, "kbps"),
+        new MediaMetadataField(VideoStreamCount),
+        new MediaMetadataField(AudioStreamCount),
+        new MediaMetadataField(Title)
     ]);
 
     /// <summary>Preview results carry the poster frame itself rather than values, so the schema is identity only.</summary>
-    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, []);
+    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [new MediaMetadataField(MetadataPropertyNames.Preview)]);
 }
