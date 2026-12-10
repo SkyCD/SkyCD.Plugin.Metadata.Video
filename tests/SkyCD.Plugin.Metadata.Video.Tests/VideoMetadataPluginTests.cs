@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System.Collections.Generic;
 using System;
 using System.Linq;
@@ -21,7 +22,7 @@ public class VideoMetadataPluginTests
         Assert.Equal(VideoSchema.Extensions, descriptor.Extensions);
         Assert.Equal(VideoSchema.ContentTypes, descriptor.ContentTypes);
         Assert.Equal("skycd.video.metadata", descriptor.Schema.Id);
-        Assert.Equal(1, descriptor.Schema.Version);
+        Assert.Equal(2, descriptor.Schema.Version);
         Assert.Contains(descriptor.Extensions, extension => extension == ".mp4");
         Assert.Contains(descriptor.Extensions, extension => extension == ".mkv");
         Assert.Contains(descriptor.Extensions, extension => extension == ".webm");
@@ -318,7 +319,7 @@ public class VideoMetadataPluginTests
         string? contentType, ByteArrayMetadataStream source, CancellationToken token)
     {
         var properties = await GatherAsync(plugin, extension, contentType, source, token);
-        return properties.GetValueOrDefault(MetadataPropertyNames.Preview) as MediaPreviewArtifact;
+        return properties.GetValueOrDefault(KnownPropertyKeys.Thumbnail) as MediaPreviewArtifact;
     }
 
     private static async Task<Dictionary<string, object>> GatherAsync(IMetadataGatherer gatherer, string extension,
@@ -328,9 +329,9 @@ public class VideoMetadataPluginTests
         using (var input = new MetadataGatheringInput("fixture" + extension, source))
         {
             var properties = new Dictionary<string, object>();
-            if (contentType is not null) properties["ContentType"] = contentType;
+            if (contentType is not null) properties[KnownPropertyKeys.MimeType] = contentType;
             await gatherer.GatherAsync(MetadataTarget.FilePath("fixture" + extension), properties, input, token);
-            properties.Remove("ContentType");
+            properties.Remove(KnownPropertyKeys.MimeType);
             return properties;
         }
     }

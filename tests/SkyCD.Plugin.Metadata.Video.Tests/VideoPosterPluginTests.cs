@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -22,9 +23,9 @@ public class VideoPosterPluginTests
 
         Assert.Equal(VideoSchema.Extensions, descriptor.Extensions);
         Assert.Equal("skycd.video.preview", descriptor.Schema.Id);
-        Assert.Equal(1, descriptor.Schema.Version);
+        Assert.Equal(2, descriptor.Schema.Version);
         Assert.False(descriptor.IsOptIn);
-        Assert.Equal(MetadataPropertyNames.Preview, Assert.Single(descriptor.Schema.Fields).Key);
+        Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.Schema.Fields).Key);
     }
 
     [Fact]

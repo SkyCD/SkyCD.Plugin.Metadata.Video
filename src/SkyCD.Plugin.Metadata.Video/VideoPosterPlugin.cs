@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -98,7 +99,7 @@ public sealed class VideoPosterPlugin : IMetadataGatherer
             return MetadataGatheringResult.Skip(SourceId);
         }
 
-        properties[MetadataPropertyNames.Preview] = new MediaPreviewArtifact("image/jpeg", frame);
+        properties[KnownPropertyKeys.Thumbnail] = new MediaPreviewArtifact("image/jpeg", frame);
         return MetadataGatheringResult.Success(SourceId);
     }
 

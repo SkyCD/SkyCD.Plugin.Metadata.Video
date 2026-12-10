@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System.Collections.Generic;
 using SkyCD.SDK.Capabilities.Media;
 
@@ -11,23 +12,23 @@ namespace SkyCD.Plugin.Metadata.Video.Models;
 public static class VideoSchema
 {
     public const string MetadataSchemaId = "skycd.video.metadata";
-    public const int MetadataSchemaVersion = 1;
+    public const int MetadataSchemaVersion = 2;
 
     public const string PreviewSchemaId = "skycd.video.preview";
-    public const int PreviewSchemaVersion = 1;
+    public const int PreviewSchemaVersion = 2;
 
-    public const string Container = "Container";
-    public const string Duration = "Duration";
-    public const string Width = "Width";
-    public const string Height = "Height";
-    public const string RotationDegrees = "RotationDegrees";
-    public const string VideoCodec = "VideoCodec";
-    public const string AudioCodec = "AudioCodec";
-    public const string FrameRate = "FrameRate";
-    public const string Bitrate = "Bitrate";
-    public const string VideoStreamCount = "VideoStreamCount";
-    public const string AudioStreamCount = "AudioStreamCount";
-    public const string Title = "Title";
+    public const string Container = KnownPropertyKeys.Container;
+    public const string Duration = KnownPropertyKeys.Duration;
+    public const string Width = KnownPropertyKeys.Width;
+    public const string Height = KnownPropertyKeys.Height;
+    public const string RotationDegrees = KnownPropertyKeys.RotationDegrees;
+    public const string VideoCodec = KnownPropertyKeys.VideoCodec;
+    public const string AudioCodec = KnownPropertyKeys.AudioCodec;
+    public const string FrameRate = KnownPropertyKeys.FrameRate;
+    public const string Bitrate = KnownPropertyKeys.Bitrate;
+    public const string VideoStreamCount = KnownPropertyKeys.VideoStreamCount;
+    public const string AudioStreamCount = KnownPropertyKeys.AudioStreamCount;
+    public const string Title = KnownPropertyKeys.Title;
 
     /// <summary>
     /// Extensions the plugin claims. <c>.m4a</c> is absent because that is the audio plugin's M4A entry
@@ -56,5 +57,5 @@ public static class VideoSchema
     ]);
 
     /// <summary>Preview results carry the poster frame itself rather than values, so the schema is identity only.</summary>
-    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [new MediaMetadataField(MetadataPropertyNames.Preview)]);
+    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [new MediaMetadataField(KnownPropertyKeys.Thumbnail)]);
 }
