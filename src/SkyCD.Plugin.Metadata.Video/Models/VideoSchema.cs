@@ -17,19 +17,6 @@ public static class VideoSchema
     public const string PreviewSchemaId = "skycd.video.preview";
     public const int PreviewSchemaVersion = 2;
 
-    public const string Container = KnownPropertyKeys.Container;
-    public const string Duration = KnownPropertyKeys.Duration;
-    public const string Width = KnownPropertyKeys.Width;
-    public const string Height = KnownPropertyKeys.Height;
-    public const string RotationDegrees = KnownPropertyKeys.RotationDegrees;
-    public const string VideoCodec = KnownPropertyKeys.VideoCodec;
-    public const string AudioCodec = KnownPropertyKeys.AudioCodec;
-    public const string FrameRate = KnownPropertyKeys.FrameRate;
-    public const string Bitrate = KnownPropertyKeys.Bitrate;
-    public const string VideoStreamCount = KnownPropertyKeys.VideoStreamCount;
-    public const string AudioStreamCount = KnownPropertyKeys.AudioStreamCount;
-    public const string Title = KnownPropertyKeys.Title;
-
     /// <summary>
     /// Extensions the plugin claims. <c>.m4a</c> is absent because that is the audio plugin's M4A entry
     /// point; <c>.mp4</c> and <c>.m4v</c> are video containers and belong here.
@@ -42,18 +29,18 @@ public static class VideoSchema
 
     public static MediaMetadataSchema Metadata { get; } = new(MetadataSchemaId, MetadataSchemaVersion,
     [
-        new MediaMetadataField(Container),
-        new MediaMetadataField(Duration, "s"),
-        new MediaMetadataField(Width, "px"),
-        new MediaMetadataField(Height, "px"),
-        new MediaMetadataField(RotationDegrees, "deg"),
-        new MediaMetadataField(VideoCodec),
-        new MediaMetadataField(AudioCodec),
-        new MediaMetadataField(FrameRate, "fps"),
-        new MediaMetadataField(Bitrate, "kbps"),
-        new MediaMetadataField(VideoStreamCount),
-        new MediaMetadataField(AudioStreamCount),
-        new MediaMetadataField(Title)
+        new MediaMetadataField(KnownPropertyKeys.Container),
+        new MediaMetadataField(KnownPropertyKeys.Duration, "s"),
+        new MediaMetadataField(KnownPropertyKeys.Width, "px"),
+        new MediaMetadataField(KnownPropertyKeys.Height, "px"),
+        new MediaMetadataField(KnownPropertyKeys.RotationDegrees, "deg"),
+        new MediaMetadataField(KnownPropertyKeys.VideoCodec),
+        new MediaMetadataField(KnownPropertyKeys.AudioCodec),
+        new MediaMetadataField(KnownPropertyKeys.FrameRate, "fps"),
+        new MediaMetadataField(KnownPropertyKeys.Bitrate, "kbps"),
+        new MediaMetadataField(KnownPropertyKeys.VideoStreamCount),
+        new MediaMetadataField(KnownPropertyKeys.AudioStreamCount),
+        new MediaMetadataField(KnownPropertyKeys.Title)
     ]);
 
     /// <summary>Preview results carry the poster frame itself rather than values, so the schema is identity only.</summary>
