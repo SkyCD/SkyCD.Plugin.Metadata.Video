@@ -1,4 +1,4 @@
-using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.SDK.Properties;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -17,15 +17,14 @@ namespace SkyCD.Plugin.Metadata.Video.Tests;
 public class VideoPosterPluginTests
 {
     [Fact]
-    public void Descriptor_SharesTheVideoTypesWithAPreviewSchema()
+    public void Descriptor_SharesTheVideoTypes()
     {
-        var descriptor = new VideoPosterPlugin(VideoPluginOptions.Default, new StubExtractor(available: true)).Descriptor;
+        var descriptor = new VideoPosterPlugin(VideoPluginOptions.Default, new StubExtractor(available: true));
 
-        Assert.Equal(VideoSchema.Extensions, descriptor.Extensions);
-        Assert.Equal("skycd.video.preview", descriptor.Schema.Id);
-        Assert.Equal(2, descriptor.Schema.Version);
+        Assert.Equal(VideoSchema.Extensions, descriptor.SupportedExtensions);
+
         Assert.False(descriptor.IsOptIn);
-        Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.Schema.Fields).Key);
+
     }
 
     [Fact]
@@ -50,9 +49,9 @@ public class VideoPosterPluginTests
 
         var result = await VideoMetadataPluginTests.GetPosterAsync(plugin, ".mp4", "video/mp4", new ByteArrayMetadataStream(video), CancellationToken.None);
 
-        var artifact = Assert.IsType<MediaPreviewArtifact>(result);
-        Assert.Equal("image/jpeg", artifact.ContentType);
-        Assert.Equal(VideoFixtures.JpegFrame, artifact.Data.ToArray());
+        var artifact = Assert.IsType<byte[]>(result);
+
+        Assert.Equal(VideoFixtures.JpegFrame, artifact);
     }
 
     [Fact]

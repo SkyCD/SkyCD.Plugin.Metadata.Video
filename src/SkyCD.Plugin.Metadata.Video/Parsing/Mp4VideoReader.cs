@@ -74,7 +74,7 @@ internal static class Mp4VideoReader
 
         if (duration is > 0)
         {
-            probe.BitrateKbps = (int)Math.Round(source.Length * 8.0 / duration.Value / 1000.0);
+            probe.BitrateBps = (long)Math.Round(source.Length * 8.0 / duration.Value);
         }
 
         return probe;

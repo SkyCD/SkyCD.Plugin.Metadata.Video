@@ -1,4 +1,4 @@
-using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.SDK.Properties;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -20,13 +20,10 @@ namespace SkyCD.Plugin.Metadata.Video;
 /// </remarks>
 public sealed class VideoMetadataPlugin : IMetadataGatherer
 {
-    public string SourceId => Descriptor.Schema.Id;
+    public string SourceId => VideoSchema.MetadataSchemaId;
     public string DisplayName => "Video Metadata";
-    public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
-    public MediaDescriptor FileDescriptor => Descriptor;
-
-    public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
-        IDictionary<string, object> properties) => input.FileName is not null;
+    public bool IsSupported(MetadataGatheringInput input) =>
+        input.MatchesFile(SupportedExtensions, SupportedContentTypes);
 
     Task<MetadataGatheringResult> IMetadataGatherer.GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, CancellationToken cancellationToken) =>
@@ -44,13 +41,15 @@ public sealed class VideoMetadataPlugin : IMetadataGatherer
         this.options = options ?? throw new ArgumentNullException(nameof(options));
     }
 
-    public MediaDescriptor Descriptor =>
-        new(VideoSchema.Extensions, VideoSchema.ContentTypes, VideoSchema.Metadata);
+    public IReadOnlyList<string> SupportedExtensions => VideoSchema.Extensions;
+    public IReadOnlyList<string> SupportedContentTypes => VideoSchema.ContentTypes;
+    public int GatheringPriority => 0;
+    public bool IsOptIn => false;
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
     {
-        if (!IsSupported(target, input, properties))
+        if (input.FileName is null)
             return MetadataGatheringResult.Skip(SourceId);
 
         cancellationToken.ThrowIfCancellationRequested();
@@ -67,7 +66,7 @@ public sealed class VideoMetadataPlugin : IMetadataGatherer
         AddText(properties, KnownPropertyKeys.Title, probe.Title);
         AddInteger(properties, KnownPropertyKeys.Width, probe.Width);
         AddInteger(properties, KnownPropertyKeys.Height, probe.Height);
-        AddInteger(properties, KnownPropertyKeys.Bitrate, probe.BitrateKbps);
+        AddInteger(properties, KnownPropertyKeys.Bitrate, probe.BitrateBps);
 
         // Rotation is meaningful at zero — it means the container declared the video upright — so unlike the
         // other counts it is published whenever present. Containers with no rotation concept omit it.
@@ -109,7 +108,7 @@ public sealed class VideoMetadataPlugin : IMetadataGatherer
         }
     }
 
-    private static void AddInteger(IDictionary<string, object> properties, string key, int? number)
+    private static void AddInteger(IDictionary<string, object> properties, string key, long? number)
     {
         if (number is > 0)
         {

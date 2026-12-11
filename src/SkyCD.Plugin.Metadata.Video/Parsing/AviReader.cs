@@ -67,7 +67,7 @@ internal static class AviReader
 
         if (probe.DurationSeconds is > 0)
         {
-            probe.BitrateKbps = (int)Math.Round(source.Length * 8.0 / probe.DurationSeconds.Value / 1000.0);
+            probe.BitrateBps = (long)Math.Round(source.Length * 8.0 / probe.DurationSeconds.Value);
         }
 
         _ = options;

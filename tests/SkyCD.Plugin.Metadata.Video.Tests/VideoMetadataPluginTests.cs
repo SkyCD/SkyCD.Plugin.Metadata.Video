@@ -1,4 +1,4 @@
-using SkyCD.SDK.Capabilities.Properties;
+using SkyCD.SDK.Properties;
 using System.Collections.Generic;
 using System;
 using System.Linq;
@@ -15,21 +15,20 @@ namespace SkyCD.Plugin.Metadata.Video.Tests;
 public class VideoMetadataPluginTests
 {
     [Fact]
-    public void Descriptor_ClaimsTheDocumentedVideoTypesAndAVersionedSchema()
+    public void Descriptor_ClaimsTheDocumentedVideoTypes()
     {
-        var descriptor = new VideoMetadataPlugin().Descriptor;
+        var descriptor = new VideoMetadataPlugin();
 
-        Assert.Equal(VideoSchema.Extensions, descriptor.Extensions);
-        Assert.Equal(VideoSchema.ContentTypes, descriptor.ContentTypes);
-        Assert.Equal("skycd.video.metadata", descriptor.Schema.Id);
-        Assert.Equal(2, descriptor.Schema.Version);
-        Assert.Contains(descriptor.Extensions, extension => extension == ".mp4");
-        Assert.Contains(descriptor.Extensions, extension => extension == ".mkv");
-        Assert.Contains(descriptor.Extensions, extension => extension == ".webm");
-        Assert.Contains(descriptor.Extensions, extension => extension == ".avi");
+        Assert.Equal(VideoSchema.Extensions, descriptor.SupportedExtensions);
+        Assert.Equal(VideoSchema.ContentTypes, descriptor.SupportedContentTypes);
+
+        Assert.Contains(descriptor.SupportedExtensions, extension => extension == ".mp4");
+        Assert.Contains(descriptor.SupportedExtensions, extension => extension == ".mkv");
+        Assert.Contains(descriptor.SupportedExtensions, extension => extension == ".webm");
+        Assert.Contains(descriptor.SupportedExtensions, extension => extension == ".avi");
 
         // .m4a belongs to the audio plugin, so it must not be claimed here.
-        Assert.DoesNotContain(".m4a", descriptor.Extensions);
+        Assert.DoesNotContain(".m4a", descriptor.SupportedExtensions);
     }
 
     [Fact]
@@ -285,23 +284,6 @@ public class VideoMetadataPluginTests
     }
 
     [Fact]
-    public async Task EveryReturnedValue_ConformsToTheDeclaredSchema()
-    {
-        var schema = VideoSchema.Metadata;
-
-        foreach (var video in new[]
-                 {
-                     VideoFixtures.Mp4(), VideoFixtures.Matroska(), VideoFixtures.Webm(), VideoFixtures.Avi()
-                 })
-        {
-            var result = await ExtractAsync(video, ".mp4", null);
-
-            Assert.NotEmpty(result);
-            Assert.All(result.Keys, key => Assert.Contains(schema.Fields, field => field.Key == key));
-        }
-    }
-
-    [Fact]
     public async Task Extraction_LeavesTheSourceBytesUnchanged()
     {
         var video = VideoFixtures.Mp4();
@@ -315,11 +297,11 @@ public class VideoMetadataPluginTests
     internal static Task<Dictionary<string, object>> ExtractAsync(byte[] video, string extension, string? contentType) =>
         GatherAsync(new VideoMetadataPlugin(), extension, contentType, new ByteArrayMetadataStream(video), CancellationToken.None);
 
-    internal static async Task<MediaPreviewArtifact?> GetPosterAsync(VideoPosterPlugin plugin, string extension,
+    internal static async Task<byte[]?> GetPosterAsync(VideoPosterPlugin plugin, string extension,
         string? contentType, ByteArrayMetadataStream source, CancellationToken token)
     {
         var properties = await GatherAsync(plugin, extension, contentType, source, token);
-        return properties.GetValueOrDefault(KnownPropertyKeys.Thumbnail) as MediaPreviewArtifact;
+        return properties.GetValueOrDefault(KnownPropertyKeys.Thumbnail) as byte[];
     }
 
     private static async Task<Dictionary<string, object>> GatherAsync(IMetadataGatherer gatherer, string extension,

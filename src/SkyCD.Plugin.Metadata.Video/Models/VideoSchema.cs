@@ -1,4 +1,5 @@
-using SkyCD.SDK.Capabilities.Properties;
+using System;
+using SkyCD.SDK.Properties;
 using System.Collections.Generic;
 using SkyCD.SDK.Capabilities.Media;
 
@@ -12,10 +13,8 @@ namespace SkyCD.Plugin.Metadata.Video.Models;
 public static class VideoSchema
 {
     public const string MetadataSchemaId = "skycd.video.metadata";
-    public const int MetadataSchemaVersion = 2;
 
     public const string PreviewSchemaId = "skycd.video.preview";
-    public const int PreviewSchemaVersion = 2;
 
     /// <summary>
     /// Extensions the plugin claims. <c>.m4a</c> is absent because that is the audio plugin's M4A entry
@@ -27,22 +26,5 @@ public static class VideoSchema
     public static readonly IReadOnlyList<string> ContentTypes =
         ["video/mp4", "video/quicktime", "video/x-matroska", "video/webm", "video/x-msvideo", "video/avi"];
 
-    public static MediaMetadataSchema Metadata { get; } = new(MetadataSchemaId, MetadataSchemaVersion,
-    [
-        new MediaMetadataField(KnownPropertyKeys.Container),
-        new MediaMetadataField(KnownPropertyKeys.Duration, "s"),
-        new MediaMetadataField(KnownPropertyKeys.Width, "px"),
-        new MediaMetadataField(KnownPropertyKeys.Height, "px"),
-        new MediaMetadataField(KnownPropertyKeys.RotationDegrees, "deg"),
-        new MediaMetadataField(KnownPropertyKeys.VideoCodec),
-        new MediaMetadataField(KnownPropertyKeys.AudioCodec),
-        new MediaMetadataField(KnownPropertyKeys.FrameRate, "fps"),
-        new MediaMetadataField(KnownPropertyKeys.Bitrate, "kbps"),
-        new MediaMetadataField(KnownPropertyKeys.VideoStreamCount),
-        new MediaMetadataField(KnownPropertyKeys.AudioStreamCount),
-        new MediaMetadataField(KnownPropertyKeys.Title)
-    ]);
-
     /// <summary>Preview results carry the poster frame itself rather than values, so the schema is identity only.</summary>
-    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [new MediaMetadataField(KnownPropertyKeys.Thumbnail)]);
 }
