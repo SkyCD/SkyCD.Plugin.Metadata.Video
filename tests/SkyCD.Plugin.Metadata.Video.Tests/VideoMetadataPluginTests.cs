@@ -19,17 +19,17 @@ public class VideoMetadataPluginTests
     {
         var descriptor = new VideoMetadataPlugin();
 
-        Assert.Equal(VideoSchema.Extensions, descriptor.FileExtensions);
-        Assert.Equal(VideoSchema.ContentTypes, descriptor.FileContentTypes);
+        Assert.Equal(VideoSchema.Extensions, descriptor.SupportedExtensions);
+        Assert.Equal(VideoSchema.ContentTypes, descriptor.SupportedContentTypes);
         Assert.Equal("skycd.video.metadata", descriptor.OutputSchemaId);
         Assert.Equal(2, descriptor.OutputSchemaVersion);
-        Assert.Contains(descriptor.FileExtensions, extension => extension == ".mp4");
-        Assert.Contains(descriptor.FileExtensions, extension => extension == ".mkv");
-        Assert.Contains(descriptor.FileExtensions, extension => extension == ".webm");
-        Assert.Contains(descriptor.FileExtensions, extension => extension == ".avi");
+        Assert.Contains(descriptor.SupportedExtensions, extension => extension == ".mp4");
+        Assert.Contains(descriptor.SupportedExtensions, extension => extension == ".mkv");
+        Assert.Contains(descriptor.SupportedExtensions, extension => extension == ".webm");
+        Assert.Contains(descriptor.SupportedExtensions, extension => extension == ".avi");
 
         // .m4a belongs to the audio plugin, so it must not be claimed here.
-        Assert.DoesNotContain(".m4a", descriptor.FileExtensions);
+        Assert.DoesNotContain(".m4a", descriptor.SupportedExtensions);
     }
 
     [Fact]

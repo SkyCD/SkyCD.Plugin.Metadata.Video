@@ -59,10 +59,10 @@ public sealed class VideoPosterPlugin : IMetadataGatherer
     public int OutputSchemaVersion => VideoSchema.PreviewSchemaVersion;
     public IReadOnlyList<string> OutputPropertyKeys => VideoSchema.PreviewPropertyKeys;
     public IReadOnlyDictionary<string, string>? OutputUnits => null;
-    public IReadOnlyList<string> FileExtensions => VideoSchema.Extensions;
-    public IReadOnlyList<string> FileContentTypes => VideoSchema.ContentTypes;
-    public int FilePriority => 0;
-    public bool IsFileOptIn => false;
+    public IReadOnlyList<string> SupportedExtensions => VideoSchema.Extensions;
+    public IReadOnlyList<string> SupportedContentTypes => VideoSchema.ContentTypes;
+    public int GatheringPriority => 0;
+    public bool IsOptIn => false;
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)

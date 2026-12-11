@@ -46,10 +46,10 @@ public sealed class VideoMetadataPlugin : IMetadataGatherer
     public int OutputSchemaVersion => VideoSchema.MetadataSchemaVersion;
     public IReadOnlyList<string> OutputPropertyKeys => VideoSchema.MetadataPropertyKeys;
     public IReadOnlyDictionary<string, string>? OutputUnits => VideoSchema.MetadataUnits;
-    public IReadOnlyList<string> FileExtensions => VideoSchema.Extensions;
-    public IReadOnlyList<string> FileContentTypes => VideoSchema.ContentTypes;
-    public int FilePriority => 0;
-    public bool IsFileOptIn => false;
+    public IReadOnlyList<string> SupportedExtensions => VideoSchema.Extensions;
+    public IReadOnlyList<string> SupportedContentTypes => VideoSchema.ContentTypes;
+    public int GatheringPriority => 0;
+    public bool IsOptIn => false;
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)

@@ -21,10 +21,10 @@ public class VideoPosterPluginTests
     {
         var descriptor = new VideoPosterPlugin(VideoPluginOptions.Default, new StubExtractor(available: true));
 
-        Assert.Equal(VideoSchema.Extensions, descriptor.FileExtensions);
+        Assert.Equal(VideoSchema.Extensions, descriptor.SupportedExtensions);
         Assert.Equal("skycd.video.preview", descriptor.OutputSchemaId);
         Assert.Equal(2, descriptor.OutputSchemaVersion);
-        Assert.False(descriptor.IsFileOptIn);
+        Assert.False(descriptor.IsOptIn);
         Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.OutputPropertyKeys));
     }
 
