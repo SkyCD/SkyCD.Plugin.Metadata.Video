@@ -17,7 +17,7 @@ public class VideoMetadataPluginTests
     [Fact]
     public void Descriptor_ClaimsTheDocumentedVideoTypes()
     {
-        var descriptor = new VideoMetadataPlugin();
+        var descriptor = new VideoMetadataPlugin(new RecordingTranslationRegistry());
 
         Assert.Equal(VideoSchema.Extensions, descriptor.SupportedExtensions);
         Assert.Equal(VideoSchema.ContentTypes, descriptor.SupportedContentTypes);
@@ -67,7 +67,7 @@ public class VideoMetadataPluginTests
         var source = new ByteArrayMetadataStream(VideoFixtures.Mp4(videoFirst: false, mdatBytes: 2 * 1024 * 1024));
         var sourceLength = source.Length;
 
-        var result = await GatherAsync(new VideoMetadataPlugin(), ".mp4", "video/mp4", source, CancellationToken.None);
+        var result = await GatherAsync(new VideoMetadataPlugin(new RecordingTranslationRegistry()), ".mp4", "video/mp4", source, CancellationToken.None);
 
         Assert.Equal(5.0, Number(result, KnownPropertyKeys.Duration));
         Assert.Equal(1920L, Integer(result, KnownPropertyKeys.Width));
@@ -256,7 +256,7 @@ public class VideoMetadataPluginTests
         using var cancelled = new CancellationTokenSource();
         await cancelled.CancelAsync();
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => GatherAsync(new VideoMetadataPlugin(), ".mp4", "video/mp4", source, cancelled.Token));
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => GatherAsync(new VideoMetadataPlugin(new RecordingTranslationRegistry()), ".mp4", "video/mp4", source, cancelled.Token));
 
         Assert.Equal(0, source.ChargedBytes);
     }
@@ -267,7 +267,7 @@ public class VideoMetadataPluginTests
         var video = VideoFixtures.Mp4(mdatBytes: 4 * 1024 * 1024);
         var source = new ByteArrayMetadataStream(video);
 
-        var result = await GatherAsync(new VideoMetadataPlugin(), ".mp4", "video/mp4", source, CancellationToken.None);
+        var result = await GatherAsync(new VideoMetadataPlugin(new RecordingTranslationRegistry()), ".mp4", "video/mp4", source, CancellationToken.None);
 
         Assert.Equal(5.0, Number(result, KnownPropertyKeys.Duration));
         Assert.True(source.ChargedBytes < 64 * 1024,
@@ -280,7 +280,7 @@ public class VideoMetadataPluginTests
         var video = VideoFixtures.Mp4();
         var source = new ByteArrayMetadataStream(video, budget: 8);
 
-        await Assert.ThrowsAsync<InvalidOperationException>(() => GatherAsync(new VideoMetadataPlugin(), ".mp4", "video/mp4", source, CancellationToken.None));
+        await Assert.ThrowsAsync<InvalidOperationException>(() => GatherAsync(new VideoMetadataPlugin(new RecordingTranslationRegistry()), ".mp4", "video/mp4", source, CancellationToken.None));
     }
 
     [Fact]
@@ -295,7 +295,7 @@ public class VideoMetadataPluginTests
     }
 
     internal static Task<Dictionary<string, object>> ExtractAsync(byte[] video, string extension, string? contentType) =>
-        GatherAsync(new VideoMetadataPlugin(), extension, contentType, new ByteArrayMetadataStream(video), CancellationToken.None);
+        GatherAsync(new VideoMetadataPlugin(new RecordingTranslationRegistry()), extension, contentType, new ByteArrayMetadataStream(video), CancellationToken.None);
 
     internal static async Task<byte[]?> GetPosterAsync(VideoPosterPlugin plugin, string extension,
         string? contentType, ByteArrayMetadataStream source, CancellationToken token)

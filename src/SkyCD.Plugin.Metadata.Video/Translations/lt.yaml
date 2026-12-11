@@ -1,0 +1,16 @@
+exceptions:
+  sky_cd:
+    plugin:
+      metadata:
+        video:
+          exceptions:
+            video_empty_source_exception: "Vaizdo įrašo šaltinis tuščias."
+            video_invalid_avi_header_exception: "AVI antraštė netinkama."
+            video_invalid_ebml_header_exception: "EBML antraštė netinkama."
+            video_missing_avi_header_list_exception: "AVI faile trūksta antraščių sąrašo."
+            video_missing_matroska_segment_exception: "„Matroska“ faile trūksta segmento."
+            video_missing_mp4_movie_exception: "MP4 faile trūksta filmo duomenų dalies."
+            video_missing_mp4_type_box_exception: "MP4 faile nenurodytas failo tipas."
+            video_truncated_avi_chunk_exception: "AVI failas baigiasi duomenų bloko viduryje."
+            video_unsupported_container_reader_exception: "Vaizdo įrašo konteinerio formatas nepalaikomas."
+            video_unsupported_ebml_type_exception: "EBML dokumento tipas nepalaikomas."
