@@ -1,3 +1,4 @@
+using System;
 using SkyCD.SDK.Capabilities.Properties;
 using System.Collections.Generic;
 using SkyCD.SDK.Capabilities.Media;
@@ -29,20 +30,28 @@ public static class VideoSchema
 
     public static MediaMetadataSchema Metadata { get; } = new(MetadataSchemaId, MetadataSchemaVersion,
     [
-        new MediaMetadataField(KnownPropertyKeys.Container),
-        new MediaMetadataField(KnownPropertyKeys.Duration, "s"),
-        new MediaMetadataField(KnownPropertyKeys.Width, "px"),
-        new MediaMetadataField(KnownPropertyKeys.Height, "px"),
-        new MediaMetadataField(KnownPropertyKeys.RotationDegrees, "deg"),
-        new MediaMetadataField(KnownPropertyKeys.VideoCodec),
-        new MediaMetadataField(KnownPropertyKeys.AudioCodec),
-        new MediaMetadataField(KnownPropertyKeys.FrameRate, "fps"),
-        new MediaMetadataField(KnownPropertyKeys.Bitrate, "kbps"),
-        new MediaMetadataField(KnownPropertyKeys.VideoStreamCount),
-        new MediaMetadataField(KnownPropertyKeys.AudioStreamCount),
-        new MediaMetadataField(KnownPropertyKeys.Title)
-    ]);
+        KnownPropertyKeys.Container,
+        KnownPropertyKeys.Duration,
+        KnownPropertyKeys.Width,
+        KnownPropertyKeys.Height,
+        KnownPropertyKeys.RotationDegrees,
+        KnownPropertyKeys.VideoCodec,
+        KnownPropertyKeys.AudioCodec,
+        KnownPropertyKeys.FrameRate,
+        KnownPropertyKeys.Bitrate,
+        KnownPropertyKeys.VideoStreamCount,
+        KnownPropertyKeys.AudioStreamCount,
+        KnownPropertyKeys.Title
+    ], new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        [KnownPropertyKeys.Duration] = "s",
+        [KnownPropertyKeys.Width] = "px",
+        [KnownPropertyKeys.Height] = "px",
+        [KnownPropertyKeys.RotationDegrees] = "deg",
+        [KnownPropertyKeys.FrameRate] = "fps",
+        [KnownPropertyKeys.Bitrate] = "kbps"
+    });
 
     /// <summary>Preview results carry the poster frame itself rather than values, so the schema is identity only.</summary>
-    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [new MediaMetadataField(KnownPropertyKeys.Thumbnail)]);
+    public static MediaMetadataSchema Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [KnownPropertyKeys.Thumbnail]);
 }

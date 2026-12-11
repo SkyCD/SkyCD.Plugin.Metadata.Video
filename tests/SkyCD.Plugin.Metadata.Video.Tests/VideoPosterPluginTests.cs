@@ -25,7 +25,7 @@ public class VideoPosterPluginTests
         Assert.Equal("skycd.video.preview", descriptor.Schema.Id);
         Assert.Equal(2, descriptor.Schema.Version);
         Assert.False(descriptor.IsOptIn);
-        Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.Schema.Fields).Key);
+        Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.Schema.PropertyKeys));
     }
 
     [Fact]

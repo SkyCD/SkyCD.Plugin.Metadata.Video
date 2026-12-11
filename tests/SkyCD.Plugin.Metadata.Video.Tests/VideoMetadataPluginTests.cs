@@ -297,7 +297,7 @@ public class VideoMetadataPluginTests
             var result = await ExtractAsync(video, ".mp4", null);
 
             Assert.NotEmpty(result);
-            Assert.All(result.Keys, key => Assert.Contains(schema.Fields, field => field.Key == key));
+            Assert.All(result.Keys, key => Assert.Contains(key, schema.PropertyKeys));
         }
     }
 
