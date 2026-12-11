@@ -17,15 +17,14 @@ namespace SkyCD.Plugin.Metadata.Video.Tests;
 public class VideoPosterPluginTests
 {
     [Fact]
-    public void Descriptor_SharesTheVideoTypesWithAPreviewSchema()
+    public void Descriptor_SharesTheVideoTypes()
     {
         var descriptor = new VideoPosterPlugin(VideoPluginOptions.Default, new StubExtractor(available: true));
 
         Assert.Equal(VideoSchema.Extensions, descriptor.SupportedExtensions);
-        Assert.Equal("skycd.video.preview", descriptor.OutputSchemaId);
-        Assert.Equal(2, descriptor.OutputSchemaVersion);
+
         Assert.False(descriptor.IsOptIn);
-        Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.OutputPropertyKeys));
+
     }
 
     [Fact]

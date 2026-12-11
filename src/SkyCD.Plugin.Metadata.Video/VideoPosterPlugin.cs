@@ -23,7 +23,7 @@ namespace SkyCD.Plugin.Metadata.Video;
 /// </remarks>
 public sealed class VideoPosterPlugin : IMetadataGatherer
 {
-    public string SourceId => OutputSchemaId;
+    public string SourceId => VideoSchema.PreviewSchemaId;
     public string DisplayName => "Video Poster";
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
     public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
@@ -55,10 +55,6 @@ public sealed class VideoPosterPlugin : IMetadataGatherer
         this.extractor = extractor ?? throw new ArgumentNullException(nameof(extractor));
     }
 
-    public string OutputSchemaId => VideoSchema.PreviewSchemaId;
-    public int OutputSchemaVersion => VideoSchema.PreviewSchemaVersion;
-    public IReadOnlyList<string> OutputPropertyKeys => VideoSchema.PreviewPropertyKeys;
-    public IReadOnlyDictionary<string, string>? OutputUnits => null;
     public IReadOnlyList<string> SupportedExtensions => VideoSchema.Extensions;
     public IReadOnlyList<string> SupportedContentTypes => VideoSchema.ContentTypes;
     public int GatheringPriority => 0;

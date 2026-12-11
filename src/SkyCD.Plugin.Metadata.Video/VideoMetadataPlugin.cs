@@ -20,7 +20,7 @@ namespace SkyCD.Plugin.Metadata.Video;
 /// </remarks>
 public sealed class VideoMetadataPlugin : IMetadataGatherer
 {
-    public string SourceId => OutputSchemaId;
+    public string SourceId => VideoSchema.MetadataSchemaId;
     public string DisplayName => "Video Metadata";
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
     public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
@@ -42,10 +42,6 @@ public sealed class VideoMetadataPlugin : IMetadataGatherer
         this.options = options ?? throw new ArgumentNullException(nameof(options));
     }
 
-    public string OutputSchemaId => VideoSchema.MetadataSchemaId;
-    public int OutputSchemaVersion => VideoSchema.MetadataSchemaVersion;
-    public IReadOnlyList<string> OutputPropertyKeys => VideoSchema.MetadataPropertyKeys;
-    public IReadOnlyDictionary<string, string>? OutputUnits => VideoSchema.MetadataUnits;
     public IReadOnlyList<string> SupportedExtensions => VideoSchema.Extensions;
     public IReadOnlyList<string> SupportedContentTypes => VideoSchema.ContentTypes;
     public int GatheringPriority => 0;
@@ -71,7 +67,7 @@ public sealed class VideoMetadataPlugin : IMetadataGatherer
         AddText(properties, KnownPropertyKeys.Title, probe.Title);
         AddInteger(properties, KnownPropertyKeys.Width, probe.Width);
         AddInteger(properties, KnownPropertyKeys.Height, probe.Height);
-        AddInteger(properties, KnownPropertyKeys.Bitrate, probe.BitrateKbps);
+        AddInteger(properties, KnownPropertyKeys.Bitrate, probe.BitrateBps);
 
         // Rotation is meaningful at zero — it means the container declared the video upright — so unlike the
         // other counts it is published whenever present. Containers with no rotation concept omit it.
@@ -113,7 +109,7 @@ public sealed class VideoMetadataPlugin : IMetadataGatherer
         }
     }
 
-    private static void AddInteger(IDictionary<string, object> properties, string key, int? number)
+    private static void AddInteger(IDictionary<string, object> properties, string key, long? number)
     {
         if (number is > 0)
         {

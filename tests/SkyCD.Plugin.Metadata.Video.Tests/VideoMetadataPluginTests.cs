@@ -15,14 +15,13 @@ namespace SkyCD.Plugin.Metadata.Video.Tests;
 public class VideoMetadataPluginTests
 {
     [Fact]
-    public void Descriptor_ClaimsTheDocumentedVideoTypesAndAVersionedSchema()
+    public void Descriptor_ClaimsTheDocumentedVideoTypes()
     {
         var descriptor = new VideoMetadataPlugin();
 
         Assert.Equal(VideoSchema.Extensions, descriptor.SupportedExtensions);
         Assert.Equal(VideoSchema.ContentTypes, descriptor.SupportedContentTypes);
-        Assert.Equal("skycd.video.metadata", descriptor.OutputSchemaId);
-        Assert.Equal(2, descriptor.OutputSchemaVersion);
+
         Assert.Contains(descriptor.SupportedExtensions, extension => extension == ".mp4");
         Assert.Contains(descriptor.SupportedExtensions, extension => extension == ".mkv");
         Assert.Contains(descriptor.SupportedExtensions, extension => extension == ".webm");
@@ -282,22 +281,6 @@ public class VideoMetadataPluginTests
         var source = new ByteArrayMetadataStream(video, budget: 8);
 
         await Assert.ThrowsAsync<InvalidOperationException>(() => GatherAsync(new VideoMetadataPlugin(), ".mp4", "video/mp4", source, CancellationToken.None));
-    }
-
-    [Fact]
-    public async Task EveryReturnedValue_ConformsToTheDeclaredSchema()
-    {
-
-        foreach (var video in new[]
-                 {
-                     VideoFixtures.Mp4(), VideoFixtures.Matroska(), VideoFixtures.Webm(), VideoFixtures.Avi()
-                 })
-        {
-            var result = await ExtractAsync(video, ".mp4", null);
-
-            Assert.NotEmpty(result);
-            Assert.All(result.Keys, key => Assert.Contains(key, VideoSchema.MetadataPropertyKeys));
-        }
     }
 
     [Fact]

@@ -19,7 +19,7 @@ internal sealed class VideoProbe
     public string? VideoCodec { get; set; }
     public string? AudioCodec { get; set; }
     public double? FrameRate { get; set; }
-    public int? BitrateKbps { get; set; }
+    public long? BitrateBps { get; set; }
     public string? Title { get; set; }
     public List<VideoStreamInfo> Streams { get; } = [];
 
