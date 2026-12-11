@@ -21,8 +21,8 @@ public class VideoMetadataPluginTests
 
         Assert.Equal(VideoSchema.Extensions, descriptor.Extensions);
         Assert.Equal(VideoSchema.ContentTypes, descriptor.ContentTypes);
-        Assert.Equal("skycd.video.metadata", descriptor.Schema.Id);
-        Assert.Equal(2, descriptor.Schema.Version);
+        Assert.Equal("skycd.video.metadata", descriptor.SchemaId);
+        Assert.Equal(2, descriptor.SchemaVersion);
         Assert.Contains(descriptor.Extensions, extension => extension == ".mp4");
         Assert.Contains(descriptor.Extensions, extension => extension == ".mkv");
         Assert.Contains(descriptor.Extensions, extension => extension == ".webm");

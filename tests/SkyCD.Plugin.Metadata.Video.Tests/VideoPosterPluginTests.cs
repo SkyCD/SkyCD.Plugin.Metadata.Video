@@ -22,10 +22,10 @@ public class VideoPosterPluginTests
         var descriptor = new VideoPosterPlugin(VideoPluginOptions.Default, new StubExtractor(available: true)).Descriptor;
 
         Assert.Equal(VideoSchema.Extensions, descriptor.Extensions);
-        Assert.Equal("skycd.video.preview", descriptor.Schema.Id);
-        Assert.Equal(2, descriptor.Schema.Version);
+        Assert.Equal("skycd.video.preview", descriptor.SchemaId);
+        Assert.Equal(2, descriptor.SchemaVersion);
         Assert.False(descriptor.IsOptIn);
-        Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.Schema.PropertyKeys));
+        Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.PropertyKeys));
     }
 
     [Fact]
