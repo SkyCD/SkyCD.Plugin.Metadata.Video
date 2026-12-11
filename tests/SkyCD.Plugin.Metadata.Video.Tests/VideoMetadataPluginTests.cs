@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System.Collections.Generic;
 using System;
 using System.Linq;
@@ -21,7 +22,7 @@ public class VideoMetadataPluginTests
         Assert.Equal(VideoSchema.Extensions, descriptor.Extensions);
         Assert.Equal(VideoSchema.ContentTypes, descriptor.ContentTypes);
         Assert.Equal("skycd.video.metadata", descriptor.Schema.Id);
-        Assert.Equal(1, descriptor.Schema.Version);
+        Assert.Equal(2, descriptor.Schema.Version);
         Assert.Contains(descriptor.Extensions, extension => extension == ".mp4");
         Assert.Contains(descriptor.Extensions, extension => extension == ".mkv");
         Assert.Contains(descriptor.Extensions, extension => extension == ".webm");
@@ -36,17 +37,17 @@ public class VideoMetadataPluginTests
     {
         var result = await ExtractAsync(VideoFixtures.Mp4(), ".mp4", "video/mp4");
 
-        Assert.Equal("mp4", Text(result, VideoSchema.Container));
-        Assert.Equal(5.0, Number(result, VideoSchema.Duration));
-        Assert.Equal(1920L, Integer(result, VideoSchema.Width));
-        Assert.Equal(1080L, Integer(result, VideoSchema.Height));
-        Assert.Equal(0L, Integer(result, VideoSchema.RotationDegrees));
-        Assert.Equal("h264", Text(result, VideoSchema.VideoCodec));
-        Assert.Equal("aac", Text(result, VideoSchema.AudioCodec));
-        Assert.Equal(24.0, Number(result, VideoSchema.FrameRate));
-        Assert.Equal(1L, Integer(result, VideoSchema.VideoStreamCount));
-        Assert.Equal(1L, Integer(result, VideoSchema.AudioStreamCount));
-        Assert.Equal("Test Video", Text(result, VideoSchema.Title));
+        Assert.Equal("mp4", Text(result, KnownPropertyKeys.Container));
+        Assert.Equal(5.0, Number(result, KnownPropertyKeys.Duration));
+        Assert.Equal(1920L, Integer(result, KnownPropertyKeys.Width));
+        Assert.Equal(1080L, Integer(result, KnownPropertyKeys.Height));
+        Assert.Equal(0L, Integer(result, KnownPropertyKeys.RotationDegrees));
+        Assert.Equal("h264", Text(result, KnownPropertyKeys.VideoCodec));
+        Assert.Equal("aac", Text(result, KnownPropertyKeys.AudioCodec));
+        Assert.Equal(24.0, Number(result, KnownPropertyKeys.FrameRate));
+        Assert.Equal(1L, Integer(result, KnownPropertyKeys.VideoStreamCount));
+        Assert.Equal(1L, Integer(result, KnownPropertyKeys.AudioStreamCount));
+        Assert.Equal("Test Video", Text(result, KnownPropertyKeys.Title));
     }
 
     [Theory]
@@ -58,7 +59,7 @@ public class VideoMetadataPluginTests
     {
         var result = await ExtractAsync(VideoFixtures.Mp4(rotationDegrees: rotationDegrees), ".mp4", "video/mp4");
 
-        Assert.Equal(rotationDegrees, Integer(result, VideoSchema.RotationDegrees));
+        Assert.Equal(rotationDegrees, Integer(result, KnownPropertyKeys.RotationDegrees));
     }
 
     [Fact]
@@ -69,8 +70,8 @@ public class VideoMetadataPluginTests
 
         var result = await GatherAsync(new VideoMetadataPlugin(), ".mp4", "video/mp4", source, CancellationToken.None);
 
-        Assert.Equal(5.0, Number(result, VideoSchema.Duration));
-        Assert.Equal(1920L, Integer(result, VideoSchema.Width));
+        Assert.Equal(5.0, Number(result, KnownPropertyKeys.Duration));
+        Assert.Equal(1920L, Integer(result, KnownPropertyKeys.Width));
 
         // Walking the atom tree must not read the media payload it skips over.
         Assert.True(source.ChargedBytes < 64 * 1024,
@@ -82,9 +83,9 @@ public class VideoMetadataPluginTests
     {
         var result = await ExtractAsync(VideoFixtures.QuickTime(), ".mov", "video/quicktime");
 
-        Assert.Equal("mov", Text(result, VideoSchema.Container));
-        Assert.Equal("hevc", Text(result, VideoSchema.VideoCodec));
-        Assert.Null(Text(result, VideoSchema.Title));
+        Assert.Equal("mov", Text(result, KnownPropertyKeys.Container));
+        Assert.Equal("hevc", Text(result, KnownPropertyKeys.VideoCodec));
+        Assert.Null(Text(result, KnownPropertyKeys.Title));
     }
 
     [Fact]
@@ -92,9 +93,9 @@ public class VideoMetadataPluginTests
     {
         var result = await ExtractAsync(VideoFixtures.Mp4(withAudioTrack: false), ".mp4", "video/mp4");
 
-        Assert.Equal(1L, Integer(result, VideoSchema.VideoStreamCount));
-        Assert.Null(Integer(result, VideoSchema.AudioStreamCount));
-        Assert.Null(Text(result, VideoSchema.AudioCodec));
+        Assert.Equal(1L, Integer(result, KnownPropertyKeys.VideoStreamCount));
+        Assert.Null(Integer(result, KnownPropertyKeys.AudioStreamCount));
+        Assert.Null(Text(result, KnownPropertyKeys.AudioCodec));
     }
 
     [Fact]
@@ -103,9 +104,9 @@ public class VideoMetadataPluginTests
         // Container recognition is separate from codec availability: the tree is read whatever the codec is.
         var result = await ExtractAsync(VideoFixtures.Mp4(videoCodec: "zzzz"), ".mp4", "video/mp4");
 
-        Assert.Equal("zzzz", Text(result, VideoSchema.VideoCodec));
-        Assert.Equal(5.0, Number(result, VideoSchema.Duration));
-        Assert.Equal(1920L, Integer(result, VideoSchema.Width));
+        Assert.Equal("zzzz", Text(result, KnownPropertyKeys.VideoCodec));
+        Assert.Equal(5.0, Number(result, KnownPropertyKeys.Duration));
+        Assert.Equal(1920L, Integer(result, KnownPropertyKeys.Width));
     }
 
     [Fact]
@@ -113,17 +114,17 @@ public class VideoMetadataPluginTests
     {
         var result = await ExtractAsync(VideoFixtures.Matroska(), ".mkv", "video/x-matroska");
 
-        Assert.Equal("mkv", Text(result, VideoSchema.Container));
-        Assert.Equal(5.0, Number(result, VideoSchema.Duration));
-        Assert.Equal(1280L, Integer(result, VideoSchema.Width));
-        Assert.Equal(720L, Integer(result, VideoSchema.Height));
-        Assert.Equal("vp9", Text(result, VideoSchema.VideoCodec));
-        Assert.Equal("opus", Text(result, VideoSchema.AudioCodec));
-        Assert.Equal(30.0, Number(result, VideoSchema.FrameRate));
-        Assert.Equal("Test Matroska", Text(result, VideoSchema.Title));
+        Assert.Equal("mkv", Text(result, KnownPropertyKeys.Container));
+        Assert.Equal(5.0, Number(result, KnownPropertyKeys.Duration));
+        Assert.Equal(1280L, Integer(result, KnownPropertyKeys.Width));
+        Assert.Equal(720L, Integer(result, KnownPropertyKeys.Height));
+        Assert.Equal("vp9", Text(result, KnownPropertyKeys.VideoCodec));
+        Assert.Equal("opus", Text(result, KnownPropertyKeys.AudioCodec));
+        Assert.Equal(30.0, Number(result, KnownPropertyKeys.FrameRate));
+        Assert.Equal("Test Matroska", Text(result, KnownPropertyKeys.Title));
 
         // Without a projection element there is no declared rotation, so the field is absent, not zero.
-        Assert.Null(Integer(result, VideoSchema.RotationDegrees));
+        Assert.Null(Integer(result, KnownPropertyKeys.RotationDegrees));
     }
 
     [Fact]
@@ -132,7 +133,7 @@ public class VideoMetadataPluginTests
         var result = await ExtractAsync(
             VideoFixtures.Matroska(projectionRoll: 270.0), ".mkv", "video/x-matroska");
 
-        Assert.Equal(270L, Integer(result, VideoSchema.RotationDegrees));
+        Assert.Equal(270L, Integer(result, KnownPropertyKeys.RotationDegrees));
     }
 
     [Fact]
@@ -142,8 +143,8 @@ public class VideoMetadataPluginTests
             VideoFixtures.Matroska(pixelWidth: 1920, pixelHeight: 1080, displayWidth: 1440, displayHeight: 1080),
             ".mkv", "video/x-matroska");
 
-        Assert.Equal(1440L, Integer(result, VideoSchema.Width));
-        Assert.Equal(1080L, Integer(result, VideoSchema.Height));
+        Assert.Equal(1440L, Integer(result, KnownPropertyKeys.Width));
+        Assert.Equal(1080L, Integer(result, KnownPropertyKeys.Height));
     }
 
     [Fact]
@@ -152,8 +153,8 @@ public class VideoMetadataPluginTests
         var result = await ExtractAsync(
             VideoFixtures.Matroska(unknownSegmentSize: true), ".mkv", "video/x-matroska");
 
-        Assert.Equal(5.0, Number(result, VideoSchema.Duration));
-        Assert.Equal("vp9", Text(result, VideoSchema.VideoCodec));
+        Assert.Equal(5.0, Number(result, KnownPropertyKeys.Duration));
+        Assert.Equal("vp9", Text(result, KnownPropertyKeys.VideoCodec));
     }
 
     [Fact]
@@ -161,8 +162,8 @@ public class VideoMetadataPluginTests
     {
         var result = await ExtractAsync(VideoFixtures.Webm(), ".webm", "video/webm");
 
-        Assert.Equal("webm", Text(result, VideoSchema.Container));
-        Assert.Equal("Test WebM", Text(result, VideoSchema.Title));
+        Assert.Equal("webm", Text(result, KnownPropertyKeys.Container));
+        Assert.Equal("Test WebM", Text(result, KnownPropertyKeys.Title));
     }
 
     [Fact]
@@ -170,18 +171,18 @@ public class VideoMetadataPluginTests
     {
         var result = await ExtractAsync(VideoFixtures.Avi(), ".avi", "video/x-msvideo");
 
-        Assert.Equal("avi", Text(result, VideoSchema.Container));
-        Assert.Equal(10.0, Number(result, VideoSchema.Duration));
-        Assert.Equal(640L, Integer(result, VideoSchema.Width));
-        Assert.Equal(480L, Integer(result, VideoSchema.Height));
-        Assert.Equal("h264", Text(result, VideoSchema.VideoCodec));
-        Assert.Equal("mp3", Text(result, VideoSchema.AudioCodec));
-        Assert.Equal(25.0, Number(result, VideoSchema.FrameRate));
-        Assert.Equal(1L, Integer(result, VideoSchema.VideoStreamCount));
-        Assert.Equal(1L, Integer(result, VideoSchema.AudioStreamCount));
+        Assert.Equal("avi", Text(result, KnownPropertyKeys.Container));
+        Assert.Equal(10.0, Number(result, KnownPropertyKeys.Duration));
+        Assert.Equal(640L, Integer(result, KnownPropertyKeys.Width));
+        Assert.Equal(480L, Integer(result, KnownPropertyKeys.Height));
+        Assert.Equal("h264", Text(result, KnownPropertyKeys.VideoCodec));
+        Assert.Equal("mp3", Text(result, KnownPropertyKeys.AudioCodec));
+        Assert.Equal(25.0, Number(result, KnownPropertyKeys.FrameRate));
+        Assert.Equal(1L, Integer(result, KnownPropertyKeys.VideoStreamCount));
+        Assert.Equal(1L, Integer(result, KnownPropertyKeys.AudioStreamCount));
 
         // AVI has no standard rotation field, so nothing is claimed rather than a default of zero.
-        Assert.Null(Integer(result, VideoSchema.RotationDegrees));
+        Assert.Null(Integer(result, KnownPropertyKeys.RotationDegrees));
     }
 
     [Fact]
@@ -189,8 +190,8 @@ public class VideoMetadataPluginTests
     {
         var result = await ExtractAsync(VideoFixtures.Avi(withAudioStream: false), ".avi", "video/x-msvideo");
 
-        Assert.Null(Text(result, VideoSchema.AudioCodec));
-        Assert.Null(Integer(result, VideoSchema.AudioStreamCount));
+        Assert.Null(Text(result, KnownPropertyKeys.AudioCodec));
+        Assert.Null(Integer(result, KnownPropertyKeys.AudioStreamCount));
     }
 
     [Theory]
@@ -211,7 +212,7 @@ public class VideoMetadataPluginTests
 
         var result = await ExtractAsync(video, ".unknown", contentType);
 
-        Assert.Equal(expectedContainer, Text(result, VideoSchema.Container));
+        Assert.Equal(expectedContainer, Text(result, KnownPropertyKeys.Container));
     }
 
     [Theory]
@@ -269,7 +270,7 @@ public class VideoMetadataPluginTests
 
         var result = await GatherAsync(new VideoMetadataPlugin(), ".mp4", "video/mp4", source, CancellationToken.None);
 
-        Assert.Equal(5.0, Number(result, VideoSchema.Duration));
+        Assert.Equal(5.0, Number(result, KnownPropertyKeys.Duration));
         Assert.True(source.ChargedBytes < 64 * 1024,
             $"Metadata charged {source.ChargedBytes} of {video.Length} bytes; payloads must be skipped, not read.");
     }
@@ -318,7 +319,7 @@ public class VideoMetadataPluginTests
         string? contentType, ByteArrayMetadataStream source, CancellationToken token)
     {
         var properties = await GatherAsync(plugin, extension, contentType, source, token);
-        return properties.GetValueOrDefault(MetadataPropertyNames.Preview) as MediaPreviewArtifact;
+        return properties.GetValueOrDefault(KnownPropertyKeys.Thumbnail) as MediaPreviewArtifact;
     }
 
     private static async Task<Dictionary<string, object>> GatherAsync(IMetadataGatherer gatherer, string extension,
@@ -328,9 +329,9 @@ public class VideoMetadataPluginTests
         using (var input = new MetadataGatheringInput("fixture" + extension, source))
         {
             var properties = new Dictionary<string, object>();
-            if (contentType is not null) properties["ContentType"] = contentType;
+            if (contentType is not null) properties[KnownPropertyKeys.MimeType] = contentType;
             await gatherer.GatherAsync(MetadataTarget.FilePath("fixture" + extension), properties, input, token);
-            properties.Remove("ContentType");
+            properties.Remove(KnownPropertyKeys.MimeType);
             return properties;
         }
     }

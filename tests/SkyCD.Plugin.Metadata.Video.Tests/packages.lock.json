@@ -20,9 +20,9 @@
       },
       "SkyCD.SDK": {
         "type": "Direct",
-        "requested": "[3.0.0-alpha.45, 3.0.0-alpha.45]",
-        "resolved": "3.0.0-alpha.45",
-        "contentHash": "SvXp2vcVpqpRHA7aFNkGAw+dET8MJGKyRX1szSDcOQLTHXuqfcWmgrkHBCeKRw04bjD966lUQ+3FWvD3kgMJIw=="
+        "requested": "[3.0.0-alpha.63, 3.0.0-alpha.63]",
+        "resolved": "3.0.0-alpha.63",
+        "contentHash": "fMl7PozpDq2iVyfJet3F1agN6p8BJBj9W4sq/ZNqJ+OrpCg2o8DpeVLIr7koH+1/Ro64OqBt29931FZORkQ7NA=="
       },
       "SkyCD.Testing": {
         "type": "Direct",
@@ -137,7 +137,7 @@
           "MetadataExtractor": "[2.9.3, )",
           "OpenCvSharp4": "[4.13.0.20261107, )",
           "OpenCvSharp4.runtime.win": "[4.13.0.20261107, )",
-          "SkyCD.SDK": "[3.0.0-alpha.45, 3.0.0-alpha.45]"
+          "SkyCD.SDK": "[3.0.0-alpha.63, 3.0.0-alpha.63]"
         }
       }
     }

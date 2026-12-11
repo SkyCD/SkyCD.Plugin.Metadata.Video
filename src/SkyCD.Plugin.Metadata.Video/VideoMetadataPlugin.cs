@@ -1,3 +1,4 @@
+using SkyCD.SDK.Capabilities.Properties;
 using System;
 using System.Collections.Generic;
 using System.Threading;
@@ -14,7 +15,7 @@ namespace SkyCD.Plugin.Metadata.Video;
 /// </summary>
 /// <remarks>
 /// A field the container does not carry is omitted rather than published as zero, so an AVI file with no
-/// rotation metadata simply has no <see cref="VideoSchema.RotationDegrees"/> field instead of claiming to be
+/// rotation metadata simply has no <see cref="KnownPropertyKeys.RotationDegrees"/> field instead of claiming to be
 /// upright.
 /// </remarks>
 public sealed class VideoMetadataPlugin : IMetadataGatherer
@@ -59,41 +60,41 @@ public sealed class VideoMetadataPlugin : IMetadataGatherer
         var probe = await VideoProber.ProbeAsync(input, options, cancellationToken).ConfigureAwait(false);
         input.Progress?.Report(new MediaProgress(0.8));
 
-        properties[VideoSchema.Container] = probe.Container;
+        properties[KnownPropertyKeys.Container] = probe.Container;
 
-        AddText(properties, VideoSchema.VideoCodec, probe.VideoCodec);
-        AddText(properties, VideoSchema.AudioCodec, probe.AudioCodec);
-        AddText(properties, VideoSchema.Title, probe.Title);
-        AddInteger(properties, VideoSchema.Width, probe.Width);
-        AddInteger(properties, VideoSchema.Height, probe.Height);
-        AddInteger(properties, VideoSchema.Bitrate, probe.BitrateKbps);
+        AddText(properties, KnownPropertyKeys.VideoCodec, probe.VideoCodec);
+        AddText(properties, KnownPropertyKeys.AudioCodec, probe.AudioCodec);
+        AddText(properties, KnownPropertyKeys.Title, probe.Title);
+        AddInteger(properties, KnownPropertyKeys.Width, probe.Width);
+        AddInteger(properties, KnownPropertyKeys.Height, probe.Height);
+        AddInteger(properties, KnownPropertyKeys.Bitrate, probe.BitrateKbps);
 
         // Rotation is meaningful at zero — it means the container declared the video upright — so unlike the
         // other counts it is published whenever present. Containers with no rotation concept omit it.
         if (probe.RotationDegrees is { } rotation)
         {
-            properties[VideoSchema.RotationDegrees] = rotation;
+            properties[KnownPropertyKeys.RotationDegrees] = rotation;
         }
 
         if (probe.DurationSeconds is > 0)
         {
             // Rounded to milliseconds: exact enough to display and sort, stable as a cached value.
-            properties[VideoSchema.Duration] = Math.Round(probe.DurationSeconds.Value, 3);
+            properties[KnownPropertyKeys.Duration] = Math.Round(probe.DurationSeconds.Value, 3);
         }
 
         if (probe.FrameRate is > 0)
         {
-            properties[VideoSchema.FrameRate] = probe.FrameRate.Value;
+            properties[KnownPropertyKeys.FrameRate] = probe.FrameRate.Value;
         }
 
         if (probe.VideoStreamCount > 0)
         {
-            properties[VideoSchema.VideoStreamCount] = probe.VideoStreamCount;
+            properties[KnownPropertyKeys.VideoStreamCount] = probe.VideoStreamCount;
         }
 
         if (probe.AudioStreamCount > 0)
         {
-            properties[VideoSchema.AudioStreamCount] = probe.AudioStreamCount;
+            properties[KnownPropertyKeys.AudioStreamCount] = probe.AudioStreamCount;
         }
 
         input.Progress?.Report(new MediaProgress(1));
