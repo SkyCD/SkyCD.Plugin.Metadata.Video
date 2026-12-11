@@ -19,13 +19,13 @@ public class VideoPosterPluginTests
     [Fact]
     public void Descriptor_SharesTheVideoTypesWithAPreviewSchema()
     {
-        var descriptor = new VideoPosterPlugin(VideoPluginOptions.Default, new StubExtractor(available: true)).Descriptor;
+        var descriptor = new VideoPosterPlugin(VideoPluginOptions.Default, new StubExtractor(available: true));
 
-        Assert.Equal(VideoSchema.Extensions, descriptor.Extensions);
-        Assert.Equal("skycd.video.preview", descriptor.SchemaId);
-        Assert.Equal(2, descriptor.SchemaVersion);
-        Assert.False(descriptor.IsOptIn);
-        Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.PropertyKeys));
+        Assert.Equal(VideoSchema.Extensions, descriptor.FileExtensions);
+        Assert.Equal("skycd.video.preview", descriptor.OutputSchemaId);
+        Assert.Equal(2, descriptor.OutputSchemaVersion);
+        Assert.False(descriptor.IsFileOptIn);
+        Assert.Equal(KnownPropertyKeys.Thumbnail, Assert.Single(descriptor.OutputPropertyKeys));
     }
 
     [Fact]

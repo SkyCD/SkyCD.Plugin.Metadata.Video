@@ -28,8 +28,16 @@ public static class VideoSchema
     public static readonly IReadOnlyList<string> ContentTypes =
         ["video/mp4", "video/quicktime", "video/x-matroska", "video/webm", "video/x-msvideo", "video/avi"];
 
-    public static MediaDescriptor Metadata { get; } = new(MetadataSchemaId, MetadataSchemaVersion,
-    [
+    public static readonly IReadOnlyDictionary<string, string> MetadataUnits = new Dictionary<string, string>(StringComparer.Ordinal)
+    {
+        [KnownPropertyKeys.Duration] = "s",
+        [KnownPropertyKeys.Width] = "px",
+        [KnownPropertyKeys.Height] = "px",
+        [KnownPropertyKeys.RotationDegrees] = "deg",
+        [KnownPropertyKeys.FrameRate] = "fps",
+        [KnownPropertyKeys.Bitrate] = "kbps"
+    };
+    public static readonly IReadOnlyList<string> MetadataPropertyKeys = [
         KnownPropertyKeys.Container,
         KnownPropertyKeys.Duration,
         KnownPropertyKeys.Width,
@@ -42,16 +50,8 @@ public static class VideoSchema
         KnownPropertyKeys.VideoStreamCount,
         KnownPropertyKeys.AudioStreamCount,
         KnownPropertyKeys.Title
-    ], new Dictionary<string, string>(StringComparer.Ordinal)
-    {
-        [KnownPropertyKeys.Duration] = "s",
-        [KnownPropertyKeys.Width] = "px",
-        [KnownPropertyKeys.Height] = "px",
-        [KnownPropertyKeys.RotationDegrees] = "deg",
-        [KnownPropertyKeys.FrameRate] = "fps",
-        [KnownPropertyKeys.Bitrate] = "kbps"
-    });
+    ];
 
     /// <summary>Preview results carry the poster frame itself rather than values, so the schema is identity only.</summary>
-    public static MediaDescriptor Preview { get; } = new(PreviewSchemaId, PreviewSchemaVersion, [KnownPropertyKeys.Thumbnail]);
+    public static readonly IReadOnlyList<string> PreviewPropertyKeys = [KnownPropertyKeys.Thumbnail];
 }

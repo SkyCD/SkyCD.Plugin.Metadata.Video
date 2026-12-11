@@ -17,19 +17,19 @@ public class VideoMetadataPluginTests
     [Fact]
     public void Descriptor_ClaimsTheDocumentedVideoTypesAndAVersionedSchema()
     {
-        var descriptor = new VideoMetadataPlugin().Descriptor;
+        var descriptor = new VideoMetadataPlugin();
 
-        Assert.Equal(VideoSchema.Extensions, descriptor.Extensions);
-        Assert.Equal(VideoSchema.ContentTypes, descriptor.ContentTypes);
-        Assert.Equal("skycd.video.metadata", descriptor.SchemaId);
-        Assert.Equal(2, descriptor.SchemaVersion);
-        Assert.Contains(descriptor.Extensions, extension => extension == ".mp4");
-        Assert.Contains(descriptor.Extensions, extension => extension == ".mkv");
-        Assert.Contains(descriptor.Extensions, extension => extension == ".webm");
-        Assert.Contains(descriptor.Extensions, extension => extension == ".avi");
+        Assert.Equal(VideoSchema.Extensions, descriptor.FileExtensions);
+        Assert.Equal(VideoSchema.ContentTypes, descriptor.FileContentTypes);
+        Assert.Equal("skycd.video.metadata", descriptor.OutputSchemaId);
+        Assert.Equal(2, descriptor.OutputSchemaVersion);
+        Assert.Contains(descriptor.FileExtensions, extension => extension == ".mp4");
+        Assert.Contains(descriptor.FileExtensions, extension => extension == ".mkv");
+        Assert.Contains(descriptor.FileExtensions, extension => extension == ".webm");
+        Assert.Contains(descriptor.FileExtensions, extension => extension == ".avi");
 
         // .m4a belongs to the audio plugin, so it must not be claimed here.
-        Assert.DoesNotContain(".m4a", descriptor.Extensions);
+        Assert.DoesNotContain(".m4a", descriptor.FileExtensions);
     }
 
     [Fact]
@@ -287,7 +287,6 @@ public class VideoMetadataPluginTests
     [Fact]
     public async Task EveryReturnedValue_ConformsToTheDeclaredSchema()
     {
-        var schema = VideoSchema.Metadata;
 
         foreach (var video in new[]
                  {
@@ -297,7 +296,7 @@ public class VideoMetadataPluginTests
             var result = await ExtractAsync(video, ".mp4", null);
 
             Assert.NotEmpty(result);
-            Assert.All(result.Keys, key => Assert.Contains(key, schema.PropertyKeys));
+            Assert.All(result.Keys, key => Assert.Contains(key, VideoSchema.MetadataPropertyKeys));
         }
     }
 

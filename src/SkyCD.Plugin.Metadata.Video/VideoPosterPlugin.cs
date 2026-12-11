@@ -23,11 +23,9 @@ namespace SkyCD.Plugin.Metadata.Video;
 /// </remarks>
 public sealed class VideoPosterPlugin : IMetadataGatherer
 {
-    public string SourceId => Descriptor.SchemaId;
+    public string SourceId => OutputSchemaId;
     public string DisplayName => "Video Poster";
     public MetadataGatheringScope Scopes => MetadataGatheringScope.File;
-    public MediaDescriptor FileDescriptor => Descriptor;
-
     public bool IsSupported(MetadataTarget target, MetadataGatheringInput input,
         IDictionary<string, object> properties) => input.FileName is not null;
 
@@ -57,8 +55,14 @@ public sealed class VideoPosterPlugin : IMetadataGatherer
         this.extractor = extractor ?? throw new ArgumentNullException(nameof(extractor));
     }
 
-    public MediaDescriptor Descriptor =>
-        VideoSchema.Preview with { Extensions = VideoSchema.Extensions, ContentTypes = VideoSchema.ContentTypes };
+    public string OutputSchemaId => VideoSchema.PreviewSchemaId;
+    public int OutputSchemaVersion => VideoSchema.PreviewSchemaVersion;
+    public IReadOnlyList<string> OutputPropertyKeys => VideoSchema.PreviewPropertyKeys;
+    public IReadOnlyDictionary<string, string>? OutputUnits => null;
+    public IReadOnlyList<string> FileExtensions => VideoSchema.Extensions;
+    public IReadOnlyList<string> FileContentTypes => VideoSchema.ContentTypes;
+    public int FilePriority => 0;
+    public bool IsFileOptIn => false;
 
     public async Task<MetadataGatheringResult> GatherAsync(MetadataTarget target,
         IDictionary<string, object> properties, MetadataGatheringInput input, CancellationToken cancellationToken)
