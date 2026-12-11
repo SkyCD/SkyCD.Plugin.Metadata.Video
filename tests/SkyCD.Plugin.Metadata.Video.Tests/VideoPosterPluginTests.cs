@@ -100,7 +100,7 @@ public class VideoPosterPluginTests
         var plugin = new VideoPosterPlugin(VideoPluginOptions.Default, extractor);
         var video = VideoFixtures.NotVideo();
 
-        await Assert.ThrowsAsync<VideoDecodeException>(() => VideoMetadataPluginTests.GetPosterAsync(plugin, ".mp4", "video/mp4", new ByteArrayMetadataStream(video), CancellationToken.None));
+        await Assert.ThrowsAnyAsync<VideoDecodeException>(() => VideoMetadataPluginTests.GetPosterAsync(plugin, ".mp4", "video/mp4", new ByteArrayMetadataStream(video), CancellationToken.None));
 
         Assert.Equal(0, extractor.Calls);
     }

@@ -29,7 +29,7 @@ internal static class Mp4VideoReader
         var header = await source.ReadBytesAsync(0, 12, cancellationToken).ConfigureAwait(false);
         if (header.Length < 12 || !VideoBinary.StartsWith(header, 4, "ftyp"u8))
         {
-            throw new VideoDecodeException("the source does not start with an MP4 file type box");
+            throw new VideoMissingMp4TypeBoxException();
         }
 
         var state = new WalkState(options)
@@ -44,7 +44,7 @@ internal static class Mp4VideoReader
         if (!state.SawMovieHeader && state.Codec is null)
         {
             // An ftyp box alone is not a video file; a truncated or audio-only MP4 must not read as empty tags.
-            throw new VideoDecodeException("the MP4 file has no movie header and no video sample entry");
+            throw new VideoMissingMp4MovieException();
         }
 
         var duration = state.MovieDurationSeconds ?? state.TrackDurationSeconds;

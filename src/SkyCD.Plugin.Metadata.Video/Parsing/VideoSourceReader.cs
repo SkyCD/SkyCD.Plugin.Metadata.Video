@@ -26,7 +26,7 @@ internal sealed class VideoSourceReader
         Length = input.Stream.Length;
         if (Length <= 0)
         {
-            throw new VideoDecodeException("the source is empty");
+            throw new VideoEmptySourceException();
         }
     }
 
