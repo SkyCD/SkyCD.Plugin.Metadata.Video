@@ -297,11 +297,11 @@ public class VideoMetadataPluginTests
     internal static Task<Dictionary<string, object>> ExtractAsync(byte[] video, string extension, string? contentType) =>
         GatherAsync(new VideoMetadataPlugin(), extension, contentType, new ByteArrayMetadataStream(video), CancellationToken.None);
 
-    internal static async Task<MediaPreviewArtifact?> GetPosterAsync(VideoPosterPlugin plugin, string extension,
+    internal static async Task<byte[]?> GetPosterAsync(VideoPosterPlugin plugin, string extension,
         string? contentType, ByteArrayMetadataStream source, CancellationToken token)
     {
         var properties = await GatherAsync(plugin, extension, contentType, source, token);
-        return properties.GetValueOrDefault(KnownPropertyKeys.Thumbnail) as MediaPreviewArtifact;
+        return properties.GetValueOrDefault(KnownPropertyKeys.Thumbnail) as byte[];
     }
 
     private static async Task<Dictionary<string, object>> GatherAsync(IMetadataGatherer gatherer, string extension,

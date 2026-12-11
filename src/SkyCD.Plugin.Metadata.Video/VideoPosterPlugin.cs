@@ -98,7 +98,7 @@ public sealed class VideoPosterPlugin : IMetadataGatherer
             return MetadataGatheringResult.Skip(SourceId);
         }
 
-        properties[KnownPropertyKeys.Thumbnail] = new MediaPreviewArtifact("image/jpeg", frame);
+        properties[KnownPropertyKeys.Thumbnail] = frame;
         return MetadataGatheringResult.Success(SourceId);
     }
 

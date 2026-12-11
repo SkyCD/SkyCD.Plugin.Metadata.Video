@@ -115,9 +115,9 @@ public class OpenCvFrameExtractorTests
 
         var result = await VideoMetadataPluginTests.GetPosterAsync(plugin, ".avi", "video/x-msvideo", new ByteArrayMetadataStream(clip), CancellationToken.None);
 
-        var artifact = Assert.IsType<MediaPreviewArtifact>(result);
-        Assert.Equal("image/jpeg", artifact.ContentType);
-        Assert.NotEmpty(artifact.Data.ToArray());
+        var artifact = Assert.IsType<byte[]>(result);
+
+        Assert.NotEmpty(artifact);
     }
 
     private static async Task WriteAsync(byte[] source, Stream target, CancellationToken cancellationToken)
