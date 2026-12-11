@@ -1,0 +1,16 @@
+exceptions:
+  sky_cd:
+    plugin:
+      metadata:
+        video:
+          exceptions:
+            video_empty_source_exception: "The video source is empty."
+            video_invalid_avi_header_exception: "The AVI header is invalid."
+            video_invalid_ebml_header_exception: "The EBML header is invalid."
+            video_missing_avi_header_list_exception: "The AVI file is missing its header list."
+            video_missing_matroska_segment_exception: "The Matroska file is missing its segment."
+            video_missing_mp4_movie_exception: "The MP4 file is missing its movie data section."
+            video_missing_mp4_type_box_exception: "The MP4 file does not identify its file type."
+            video_truncated_avi_chunk_exception: "The AVI file ends in the middle of a data chunk."
+            video_unsupported_container_reader_exception: "The video container format is unsupported."
+            video_unsupported_ebml_type_exception: "The EBML document type is unsupported."

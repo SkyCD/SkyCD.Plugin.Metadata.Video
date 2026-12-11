@@ -1,3 +1,4 @@
+using SkyCD.SDK.Localization;
 using SkyCD.SDK.Properties;
 using System;
 using System.Collections.Generic;
@@ -31,14 +32,12 @@ public sealed class VideoMetadataPlugin : IMetadataGatherer
 
     private readonly VideoPluginOptions options;
 
-    public VideoMetadataPlugin()
-        : this(VideoPluginOptions.Default)
+    public VideoMetadataPlugin(ITranslationRegistry registry, VideoPluginOptions? options = null)
     {
-    }
-
-    public VideoMetadataPlugin(VideoPluginOptions options)
-    {
-        this.options = options ?? throw new ArgumentNullException(nameof(options));
+        this.options = options ?? VideoPluginOptions.Default;
+        ArgumentNullException.ThrowIfNull(registry);
+        registry.RegisterCatalog(new EmbeddedTranslationCatalog(typeof(VideoMetadataPlugin).Assembly,
+            "SkyCD.Plugin.Metadata.Video.Translations."));
     }
 
     public IReadOnlyList<string> SupportedExtensions => VideoSchema.Extensions;
