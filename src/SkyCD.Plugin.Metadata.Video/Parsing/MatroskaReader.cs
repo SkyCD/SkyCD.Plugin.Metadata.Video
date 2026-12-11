@@ -57,7 +57,7 @@ internal static class MatroskaReader
         var header = await source.ReadBytesAsync(0, 64, cancellationToken).ConfigureAwait(false);
         if (!VideoBinary.TryReadEbmlId(header, 0, out var rootId, out var rootIdLength) || rootId != IdEbmlHeader)
         {
-            throw new VideoDecodeException("the source does not start with an EBML header");
+            throw new VideoInvalidEbmlHeaderException();
         }
 
         var state = new WalkState();
@@ -65,12 +65,12 @@ internal static class MatroskaReader
 
         if (state.DocType is null)
         {
-            throw new VideoDecodeException("the EBML header does not declare a Matroska or WebM document type");
+            throw new VideoUnsupportedEbmlTypeException();
         }
 
         if (!state.SawSegment)
         {
-            throw new VideoDecodeException("the Matroska file has no segment");
+            throw new VideoMissingMatroskaSegmentException();
         }
 
         // The final track has no following TrackEntry to trigger its commit.

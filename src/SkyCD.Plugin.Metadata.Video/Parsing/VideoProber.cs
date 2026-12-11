@@ -34,7 +34,7 @@ internal static class VideoProber
             "mp4" or "mov" => await Mp4VideoReader.ReadAsync(reader, options, cancellationToken).ConfigureAwait(false),
             "matroska" => await MatroskaReader.ReadAsync(reader, options, cancellationToken).ConfigureAwait(false),
             "avi" => await AviReader.ReadAsync(reader, options, cancellationToken).ConfigureAwait(false),
-            _ => throw new VideoDecodeException($"the container '{container}' has no reader")
+            _ => throw new VideoUnsupportedContainerReaderException(container)
         };
     }
 

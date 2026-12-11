@@ -222,7 +222,7 @@ public class VideoMetadataPluginTests
     [InlineData(".avi", "video/x-msvideo")]
     public async Task NonVideoBytes_FailWithADecodeErrorForEachClaimedExtension(string extension, string contentType)
     {
-        await Assert.ThrowsAsync<VideoDecodeException>(
+        await Assert.ThrowsAnyAsync<VideoDecodeException>(
             () => ExtractAsync(VideoFixtures.NotVideo(), extension, contentType));
     }
 
@@ -239,14 +239,14 @@ public class VideoMetadataPluginTests
             _ => VideoFixtures.Avi()
         };
 
-        await Assert.ThrowsAsync<VideoDecodeException>(
+        await Assert.ThrowsAnyAsync<VideoDecodeException>(
             () => ExtractAsync(VideoFixtures.HeaderOnly(video, 24), extension, contentType));
     }
 
     [Fact]
     public async Task EmptySource_FailsWithADecodeError()
     {
-        await Assert.ThrowsAsync<VideoDecodeException>(() => ExtractAsync([], ".mp4", "video/mp4"));
+        await Assert.ThrowsAnyAsync<VideoDecodeException>(() => ExtractAsync([], ".mp4", "video/mp4"));
     }
 
     [Fact]

@@ -34,7 +34,7 @@ internal static class AviReader
             !VideoBinary.StartsWith(header, 0, "RIFF"u8) ||
             !VideoBinary.StartsWith(header, 8, "AVI "u8))
         {
-            throw new VideoDecodeException("the source is not a RIFF/AVI file");
+            throw new VideoInvalidAviHeaderException();
         }
 
         var state = new WalkState();
@@ -43,7 +43,7 @@ internal static class AviReader
 
         if (!state.SawMainHeader && state.VideoCodec is null)
         {
-            throw new VideoDecodeException("the AVI file has no header list");
+            throw new VideoMissingAviHeaderListException();
         }
 
         state.ResolveDuration();
@@ -94,7 +94,7 @@ internal static class AviReader
             var header = await source.ReadBytesAsync(position, 8, cancellationToken).ConfigureAwait(false);
             if (header.Length < 8 || !VideoBinary.TryU32LE(header, 4, out var size))
             {
-                throw new VideoDecodeException("the AVI chunk is truncated");
+                throw new VideoTruncatedAviChunkException();
             }
 
             var fourCc = Encoding.ASCII.GetString(header, 0, 4);
@@ -106,7 +106,7 @@ internal static class AviReader
             var payloadEnd = payloadStart + size + (size % 2 == 1 ? 1 : 0);
             if (payloadEnd > end)
             {
-                throw new VideoDecodeException("the AVI chunk is truncated");
+                throw new VideoTruncatedAviChunkException();
             }
 
             if (fourCc == "LIST")
