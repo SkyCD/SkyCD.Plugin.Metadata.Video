@@ -1,5 +1,5 @@
-using System.Reflection;
-using SkyCD.Testing;
+using SkyCD.SDK.Attributes;
+using SkyCD.SDK.Capabilities.Media;
 using Xunit;
 
 namespace SkyCD.Plugin.Metadata.Video.Tests;
@@ -9,8 +9,9 @@ public sealed class PluginAssemblyTests
     [Fact]
     public void AssemblyExposesPluginCapabilities()
     {
-        var metadata = PluginAssemblyMetadata.Inspect(Assembly.Load("SkyCD.Plugin.Metadata.Video"));
-
-        Assert.NotEmpty(metadata.CapabilityTypes);
+        var capability = typeof(VideoMetadataPlugin);
+        Assert.True(typeof(IMetadataGatherer).IsAssignableFrom(capability));
+        Assert.Contains(capability.Assembly.GetCustomAttributesData(),
+            attribute => attribute.AttributeType == typeof(PluginIdAttribute));
     }
 }
