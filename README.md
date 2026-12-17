@@ -8,10 +8,12 @@
 
 SkyCD can catalog the video files you keep. When you scan a folder, this plugin reads what each
 video file says about itself: the container format, the video and audio codecs, the picture
-dimensions, duration, frame rate, bitrate, the title stored inside the file, and the number of
-video and audio streams. It also stores one poster frame, a single image taken from a moment in
-the video, so the catalog can show what the clip looks like instead of a generic icon. Everything
-is read locally from the file; there is no online lookup and no account.
+dimensions, duration, frame rate, bitrate, the title and common descriptive tags stored inside the
+file (description, comment, genre, year, studio, publisher, director, language, encoder/software
+and author), subtitle stream count and languages, chapter count, and the number of video and audio
+streams. It also stores one poster frame, a single image taken from a moment in the video, so the
+catalog can show what the clip looks like instead of a generic icon. Everything is read locally
+from the file; there is no online lookup and no account.
 
 Supported formats:
 
@@ -52,9 +54,15 @@ scan a folder, and the **Fill missing data…** wizard for files you select afte
    `Holiday Trip.mp4`.
 2. After the scan, each video file's catalog entry carries the values the file provides:
    `Container`, `VideoCodec`, `AudioCodec`, `Title`, `Width`, `Height`, `Bitrate`,
-   `RotationDegrees`, `Duration`, `FrameRate`, `VideoStreamCount` and `AudioStreamCount`. Only the
-   fields the file actually contains are filled, so a file with no rotation information simply has
-   no rotation value instead of claiming to be upright.
+   `RotationDegrees`, `Duration`, `FrameRate`, `VideoStreamCount` and `AudioStreamCount`. Common
+   descriptive tags are published when the container carries them: `Description`, `Comment`,
+   `Genre`, `Year`, `Studio`, `Publisher`, `Director`, `Language`, `Software` and `Author`.
+   Subtitle tracks and chapters are reported as `SubtitleStreamCount`, `SubtitleLanguages`
+   (distinct languages separated by semicolons) and `ChapterCount` where the container exposes
+   them. Only the fields the file actually contains are filled, so a file with no rotation
+   information simply has no rotation value instead of claiming to be upright, and an absent tag
+   stays omitted instead of being written as empty. Tag text is capped, and stream, language and
+   chapter counts are bounded.
 3. When a decoder can read the video, SkyCD also stores one poster frame: a picture from one
    second into the clip, resized so its longest edge is at most 512 pixels. The catalog then shows
    that picture as the entry's preview. Videos larger than 16 MB are stored metadata-only, without

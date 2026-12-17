@@ -64,6 +64,23 @@ public sealed class VideoMetadataPlugin : IMetadataGatherer
         AddText(properties, KnownPropertyKeys.VideoCodec, probe.VideoCodec);
         AddText(properties, KnownPropertyKeys.AudioCodec, probe.AudioCodec);
         AddText(properties, KnownPropertyKeys.Title, probe.Title);
+        AddText(properties, KnownPropertyKeys.Description, probe.Description);
+        AddText(properties, KnownPropertyKeys.Comment, probe.Comment);
+        AddText(properties, KnownPropertyKeys.Genre, probe.Genre);
+        AddInteger(properties, KnownPropertyKeys.Year, probe.Year);
+        AddText(properties, VideoSchema.Studio, probe.Studio);
+        AddText(properties, VideoSchema.Publisher, probe.Publisher);
+        AddText(properties, VideoSchema.Director, probe.Director);
+        AddText(properties, VideoSchema.Language, probe.Language);
+        AddText(properties, KnownPropertyKeys.Software, probe.Software);
+        AddText(properties, KnownPropertyKeys.Author, probe.Author);
+        AddInteger(properties, VideoSchema.SubtitleStreamCount, probe.SubtitleStreamCount > 0 ? probe.SubtitleStreamCount : null);
+        if (probe.SubtitleLanguages.Count > 0)
+        {
+            properties[VideoSchema.SubtitleLanguages] = string.Join("; ", probe.SubtitleLanguages);
+        }
+
+        AddInteger(properties, VideoSchema.ChapterCount, probe.ChapterCount > 0 ? probe.ChapterCount : null);
         AddInteger(properties, KnownPropertyKeys.Width, probe.Width);
         AddInteger(properties, KnownPropertyKeys.Height, probe.Height);
         AddInteger(properties, KnownPropertyKeys.Bitrate, probe.BitrateBps);
