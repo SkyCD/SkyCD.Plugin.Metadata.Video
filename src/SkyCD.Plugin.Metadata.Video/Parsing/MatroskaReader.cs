@@ -43,10 +43,25 @@ internal static class MatroskaReader
     private const uint IdProjection = 0x7670;
     private const uint IdProjectionPoseRoll = 0x76BA;
     private const uint IdChannels = 0x9F;
+    private const uint IdTrackLanguage = 0x22B59C;
+    private const uint IdTrackLanguageIetf = 0x22B59D;
+    private const uint IdMuxingApp = 0x4D80;
+    private const uint IdWritingApp = 0x5741;
+    private const uint IdTags = 0x1254C367;
+    private const uint IdTag = 0x7373;
+    private const uint IdTargets = 0x63C0;
+    private const uint IdSimpleTag = 0x67C8;
+    private const uint IdTagName = 0x45A3;
+    private const uint IdTagString = 0x4487;
+    private const uint IdChapters = 0x1043A770;
+    private const uint IdEditionEntry = 0x45B9;
+    private const uint IdChapterAtom = 0xB6;
+    private const uint IdChapterDisplay = 0x80;
 
     private static readonly HashSet<uint> ContainerIds =
     [
-        IdEbmlHeader, IdSegment, IdInfo, IdTracks, IdTrackEntry, IdVideo, IdAudio, IdProjection
+        IdEbmlHeader, IdSegment, IdInfo, IdTracks, IdTrackEntry, IdVideo, IdAudio, IdProjection,
+        IdTags, IdTag, IdTargets, IdChapters, IdEditionEntry, IdChapterDisplay
     ];
 
     public static async Task<VideoProbe> ReadAsync(
@@ -82,6 +97,7 @@ internal static class MatroskaReader
             state.DurationSeconds = timecodes * state.TimecodeScaleNanoseconds / 1_000_000_000.0;
         }
 
+        var software = state.Software ?? VideoTags.Clean(state.WritingApp) ?? VideoTags.Clean(state.MuxingApp);
         var probe = new VideoProbe
         {
             Container = state.DocType,
@@ -92,8 +108,24 @@ internal static class MatroskaReader
             VideoCodec = state.VideoCodec,
             AudioCodec = state.AudioCodec,
             FrameRate = state.FrameRate,
-            Title = state.Title
+            Title = state.Title,
+            Description = state.Description,
+            Comment = state.Comment,
+            Genre = state.Genre,
+            Year = state.Year,
+            Studio = state.Studio,
+            Publisher = state.Publisher,
+            Director = state.Director,
+            Language = state.Language,
+            Software = software,
+            Author = state.Author,
+            ChapterCount = state.ChapterCount
         };
+
+        foreach (var subtitleLanguage in state.SubtitleLanguages)
+        {
+            probe.AddSubtitleStream(subtitleLanguage);
+        }
 
         probe.Streams.Add(new VideoStreamInfo("video", state.VideoCodec, state.FrameRate, probe.Width, probe.Height, null));
         if (state.AudioCodec is not null)
@@ -178,6 +210,25 @@ internal static class MatroskaReader
         {
             state.CommitTrack();
             state.BeginTrack();
+        }
+
+        if (id == IdSimpleTag)
+        {
+            state.BeginSimpleTag();
+            await WalkAsync(source, payloadStart, payloadEnd, depth + 1, state, cancellationToken).ConfigureAwait(false);
+            state.CommitSimpleTag();
+            return;
+        }
+
+        if (id == IdChapterAtom)
+        {
+            if (state.ChapterCount < VideoTags.MaxChapters)
+            {
+                state.ChapterCount++;
+            }
+
+            await WalkAsync(source, payloadStart, payloadEnd, depth + 1, state, cancellationToken).ConfigureAwait(false);
+            return;
         }
 
         if (ContainerIds.Contains(id))
@@ -296,6 +347,26 @@ internal static class MatroskaReader
                 }
 
                 break;
+            case IdTrackLanguage:
+            case IdTrackLanguageIetf:
+                if (state.PendingLanguage is null)
+                {
+                    state.PendingLanguage = NullIfEmpty(VideoBinary.ReadEbmlString(body, 0, body.Length));
+                }
+
+                break;
+            case IdMuxingApp:
+                state.MuxingApp ??= NullIfEmpty(VideoBinary.ReadEbmlString(body, 0, body.Length));
+                break;
+            case IdWritingApp:
+                state.WritingApp ??= NullIfEmpty(VideoBinary.ReadEbmlString(body, 0, body.Length));
+                break;
+            case IdTagName:
+                state.PendingTagName = NullIfEmpty(VideoBinary.ReadEbmlString(body, 0, body.Length));
+                break;
+            case IdTagString:
+                state.PendingTagString ??= NullIfEmpty(VideoBinary.ReadEbmlString(body, 0, body.Length));
+                break;
         }
     }
 
@@ -365,6 +436,22 @@ internal static class MatroskaReader
         public double? DurationTimecodes { get; set; }
         public double? DurationSeconds { get; set; }
         public string? Title { get; set; }
+        public string? Description { get; set; }
+        public string? Comment { get; set; }
+        public string? Genre { get; set; }
+        public long? Year { get; set; }
+        public string? Studio { get; set; }
+        public string? Publisher { get; set; }
+        public string? Director { get; set; }
+        public string? Language { get; set; }
+        public string? Software { get; set; }
+        public string? Author { get; set; }
+        public string? MuxingApp { get; set; }
+        public string? WritingApp { get; set; }
+        public List<string?> SubtitleLanguages { get; } = [];
+        public int ChapterCount { get; set; }
+        public string? PendingTagName { get; set; }
+        public string? PendingTagString { get; set; }
 
         public string? VideoCodec { get; set; }
         public string? AudioCodec { get; set; }
@@ -385,6 +472,7 @@ internal static class MatroskaReader
         public int? PendingDisplayHeight { get; set; }
         public int? PendingRotationDegrees { get; set; }
         public int? PendingChannels { get; set; }
+        public string? PendingLanguage { get; set; }
 
         public void BeginTrack()
         {
@@ -397,9 +485,79 @@ internal static class MatroskaReader
             PendingDisplayHeight = null;
             PendingRotationDegrees = null;
             PendingChannels = null;
+            PendingLanguage = null;
         }
 
-        /// <summary>Folds the pending track into the resolved fields if it is a video or audio track.</summary>
+        public void BeginSimpleTag()
+        {
+            PendingTagName = null;
+            PendingTagString = null;
+        }
+
+        public void CommitSimpleTag()
+        {
+            if (PendingTagName is not null && PendingTagString is not null)
+            {
+                ApplyTag(PendingTagName, PendingTagString);
+            }
+
+            BeginSimpleTag();
+        }
+
+        private void ApplyTag(string name, string value)
+        {
+            var cleaned = VideoTags.Clean(value);
+            if (cleaned is null)
+            {
+                return;
+            }
+
+            switch (name.Trim().ToUpperInvariant())
+            {
+                case "TITLE":
+                    Title ??= cleaned;
+                    break;
+                case "DESCRIPTION":
+                    Description ??= cleaned;
+                    break;
+                case "COMMENT":
+                case "COMMENTS":
+                    Comment ??= cleaned;
+                    break;
+                case "GENRE":
+                    Genre ??= cleaned;
+                    break;
+                case "DATE":
+                case "DATE_RELEASED":
+                case "DATE_RECORDED":
+                case "DATE_ENCODED":
+                    Year ??= VideoTags.ParseYear(cleaned);
+                    break;
+                case "STUDIO":
+                    Studio ??= cleaned;
+                    break;
+                case "PUBLISHER":
+                    Publisher ??= cleaned;
+                    break;
+                case "DIRECTOR":
+                    Director ??= cleaned;
+                    break;
+                case "LANGUAGE":
+                    Language ??= VideoTags.NormalizeLanguage(cleaned);
+                    break;
+                case "ENCODER":
+                case "SOFTWARE":
+                case "ENCODING_TOOL":
+                    Software ??= cleaned;
+                    break;
+                case "ARTIST":
+                case "AUTHOR":
+                    Author ??= cleaned;
+                    break;
+            }
+        }
+
+        /// <summary>Folds the pending track into the resolved fields if it is a video, audio or subtitle track.</summary>
         public void CommitTrack()
         {
             if (PendingTrackType == 1)
@@ -416,6 +574,10 @@ internal static class MatroskaReader
             {
                 AudioCodec ??= PendingCodec;
                 Channels ??= PendingChannels;
+            }
+            else if (PendingTrackType == 17 && SubtitleLanguages.Count < VideoTags.MaxSubtitleStreams)
+            {
+                SubtitleLanguages.Add(PendingLanguage);
             }
 
             BeginTrack();

@@ -21,7 +21,30 @@ internal sealed class VideoProbe
     public double? FrameRate { get; set; }
     public long? BitrateBps { get; set; }
     public string? Title { get; set; }
+    public string? Description { get; set; }
+    public string? Comment { get; set; }
+    public string? Genre { get; set; }
+    public long? Year { get; set; }
+    public string? Studio { get; set; }
+    public string? Publisher { get; set; }
+    public string? Director { get; set; }
+    public string? Language { get; set; }
+    public string? Software { get; set; }
+    public string? Author { get; set; }
+    public int SubtitleStreamCount { get; private set; }
+    public List<string> SubtitleLanguages { get; } = [];
+    public int ChapterCount { get; set; }
     public List<VideoStreamInfo> Streams { get; } = [];
+
+    public void AddSubtitleStream(string? language = null)
+    {
+        if (SubtitleStreamCount < VideoTags.MaxSubtitleStreams)
+        {
+            SubtitleStreamCount++;
+        }
+
+        VideoTags.AddLanguage(SubtitleLanguages, language);
+    }
 
     public int VideoStreamCount
     {

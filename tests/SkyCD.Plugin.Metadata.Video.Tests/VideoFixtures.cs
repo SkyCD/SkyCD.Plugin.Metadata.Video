@@ -38,7 +38,20 @@ internal static class VideoFixtures
         bool withAudioTrack = true,
         bool videoFirst = true,
         int mdatBytes = 4096,
-        string brand = "isom")
+        string brand = "isom",
+        string? description = null,
+        string? comment = null,
+        string? genre = null,
+        string? date = null,
+        string? studio = null,
+        string? publisher = null,
+        string? director = null,
+        string? language = null,
+        string? software = null,
+        string? author = null,
+        string[]? subtitleLanguages = null,
+        int chapterCount = 0,
+        bool useMetadataKeys = false)
     {
         var mvhd = Atom("mvhd", Concat(
             BigEndian(0u),                       // version and flags
@@ -46,16 +59,77 @@ internal static class VideoFixtures
             BigEndian(timescale), BigEndian(duration),
             new byte[80]));                      // rate, volume, matrix and the rest
 
-        var videoTrak = Trak(videoCodec, "vide", width, height, rotationDegrees, videoTimescale, frameDelta, video: true);
+        var nextTrackId = 1u;
+        var videoTrackId = nextTrackId++;
+        var audioTrackId = withAudioTrack ? nextTrackId++ : 0u;
+        var subtitleTrackIds = new List<uint>();
+        if (subtitleLanguages is not null)
+        {
+            foreach (var _ in subtitleLanguages)
+            {
+                subtitleTrackIds.Add(nextTrackId++);
+            }
+        }
+
+        var chapterTrackId = chapterCount > 0 ? nextTrackId++ : 0u;
+
+        var videoTrak = Trak(videoCodec, "vide", width, height, rotationDegrees, videoTimescale, frameDelta, video: true,
+            trackId: videoTrackId,
+            chapterReferenceTrackId: chapterCount > 0 ? chapterTrackId : null);
         var children = new List<byte[]> { mvhd, videoTrak };
         if (withAudioTrack)
         {
-            children.Add(Trak(audioCodec, "soun", 0, 0, 0, 44100, 1024, video: false));
+            children.Add(Trak(audioCodec, "soun", 0, 0, 0, 44100, 1024, video: false, trackId: audioTrackId));
         }
 
-        if (title is not null)
+        if (subtitleLanguages is not null)
         {
-            children.Add(Atom("udta", Atom("meta", Concat(BigEndian(0u), ItemList(title)))));
+            for (var index = 0; index < subtitleLanguages.Length; index++)
+            {
+                children.Add(Trak(null, "sbtl", 0, 0, 0, 1000, 1, video: false,
+                    trackId: subtitleTrackIds[index], language: subtitleLanguages[index], withSampleTable: false));
+            }
+        }
+
+        if (chapterCount > 0)
+        {
+            children.Add(Trak(null, "text", 0, 0, 0, 1000, 1, video: false,
+                trackId: chapterTrackId, sampleCount: (uint)chapterCount, withSampleTable: false));
+        }
+
+        var metadata = new List<(string FourCc, string Key, string Value)>();
+        if (title is not null) metadata.Add(("©nam", "com.apple.quicktime.title", title));
+        if (description is not null) metadata.Add(("©des", "com.apple.quicktime.description", description));
+        if (comment is not null) metadata.Add(("©cmt", "com.apple.quicktime.comment", comment));
+        if (genre is not null) metadata.Add(("©gen", "com.apple.quicktime.genre", genre));
+        if (date is not null) metadata.Add(("©day", "com.apple.quicktime.creationdate", date));
+        if (studio is not null) metadata.Add(("©st3", "com.apple.quicktime.studio", studio));
+        if (publisher is not null) metadata.Add(("©pub", "com.apple.quicktime.publisher", publisher));
+        if (director is not null) metadata.Add(("©dir", "com.apple.quicktime.director", director));
+        if (language is not null) metadata.Add(("©lan", "com.apple.quicktime.language", language));
+        if (software is not null) metadata.Add(("©too", "com.apple.quicktime.software", software));
+        if (author is not null) metadata.Add(("©ART", "com.apple.quicktime.artist", author));
+
+        if (metadata.Count > 0)
+        {
+            if (useMetadataKeys)
+            {
+                var keyEntries = metadata.Select(item =>
+                {
+                    var keyBytes = Encoding.UTF8.GetBytes(item.Key);
+                    return Concat(BigEndian((uint)(8 + keyBytes.Length)), Encoding.ASCII.GetBytes("mdta"), keyBytes);
+                }).ToArray();
+                var keys = Atom("keys", Concat(BigEndian(0u), BigEndian((uint)metadata.Count), Concat(keyEntries)));
+                var items = metadata.Select((item, index) => Atom(BigEndian((uint)(index + 1)),
+                    Atom("data", Concat(BigEndian(1u), BigEndian(0u), Encoding.UTF8.GetBytes(item.Value))))).ToArray();
+                children.Add(Atom("udta", Atom("meta", Concat(BigEndian(0u), keys, Atom("ilst", Concat(items))))));
+            }
+            else
+            {
+                var items = metadata.Select(item => Atom(Encoding.Latin1.GetBytes(item.FourCc),
+                    Atom("data", Concat(BigEndian(1u), BigEndian(0u), Encoding.UTF8.GetBytes(item.Value))))).ToArray();
+                children.Add(Atom("udta", Atom("meta", Concat(BigEndian(0u), Atom("ilst", Concat(items))))));
+            }
         }
 
         var moov = Atom("moov", Concat(children.ToArray()));
@@ -70,19 +144,24 @@ internal static class VideoFixtures
     internal static byte[] QuickTime() => Mp4(videoCodec: "hvc1", title: null, brand: "qt  ");
 
     private static byte[] Trak(
-        string codec,
+        string? codec,
         string handler,
         int width,
         int height,
         int rotationDegrees,
         uint timescale,
         uint sampleDelta,
-        bool video)
+        bool video,
+        uint trackId = 1,
+        string? language = null,
+        uint? chapterReferenceTrackId = null,
+        uint? sampleCount = null,
+        bool withSampleTable = true)
     {
         var tkhd = Atom("tkhd", Concat(
             BigEndian(0u),                                     // version and flags
             BigEndian(0u), BigEndian(0u),                      // creation and modification time
-            BigEndian(1u),                                     // track id
+            BigEndian(trackId),                                // track id
             BigEndian(0u),                                     // reserved
             BigEndian(0u),                                     // duration
             new byte[8],                                       // reserved
@@ -94,7 +173,8 @@ internal static class VideoFixtures
             BigEndian(0u),
             BigEndian(0u), BigEndian(0u),
             BigEndian(timescale), BigEndian(timescale * 5u),
-            BigEndian(0x55C40000u)));
+            BigEndian(PackedLanguage(language), 2),
+            BigEndian(0u, 2)));
 
         var hdlr = Atom("hdlr", Concat(
             BigEndian(0u),
@@ -103,14 +183,44 @@ internal static class VideoFixtures
             new byte[12],
             Encoding.ASCII.GetBytes("Handler\0")));
 
-        var entry = video ? VideoSampleEntry(codec, width, height) : AudioSampleEntry(codec);
-        var stsd = Atom("stsd", Concat(BigEndian(0u), BigEndian(1u), entry));
-        var stts = Atom("stts", Concat(BigEndian(0u), BigEndian(1u), BigEndian(120u), BigEndian(sampleDelta)));
-        var stbl = Atom("stbl", Concat(stsd, stts));
+        var stblChildren = new List<byte[]>();
+        if (withSampleTable)
+        {
+            var entry = video ? VideoSampleEntry(codec!, width, height) : AudioSampleEntry(codec!);
+            stblChildren.Add(Atom("stsd", Concat(BigEndian(0u), BigEndian(1u), entry)));
+            stblChildren.Add(Atom("stts", Concat(BigEndian(0u), BigEndian(1u), BigEndian(120u), BigEndian(sampleDelta))));
+        }
+
+        if (sampleCount.HasValue)
+        {
+            stblChildren.Add(Atom("stsz", Concat(BigEndian(0u), BigEndian(0u), BigEndian(sampleCount.Value))));
+        }
+
+        var stbl = Atom("stbl", Concat(stblChildren.ToArray()));
         var minf = Atom("minf", stbl);
         var mdia = Atom("mdia", Concat(mdhd, hdlr, minf));
 
-        return Atom("trak", Concat(tkhd, mdia));
+        var trakChildren = new List<byte[]> { tkhd };
+        if (chapterReferenceTrackId is { } referencedTrack)
+        {
+            trakChildren.Add(Atom("tref", Atom("chap", BigEndian(referencedTrack))));
+        }
+
+        trakChildren.Add(mdia);
+        return Atom("trak", Concat(trakChildren.ToArray()));
+    }
+
+    private static ushort PackedLanguage(string? language)
+    {
+        if (string.IsNullOrWhiteSpace(language) || language.Length < 3)
+        {
+            return 0x55C4;
+        }
+
+        var first = (uint)(char.ToLowerInvariant(language[0]) - 'a' + 1);
+        var second = (uint)(char.ToLowerInvariant(language[1]) - 'a' + 1);
+        var third = (uint)(char.ToLowerInvariant(language[2]) - 'a' + 1);
+        return (ushort)((first << 10) | (second << 5) | third);
     }
 
     private static byte[] VideoSampleEntry(string codec, int width, int height) => Concat(
@@ -159,10 +269,6 @@ internal static class VideoFixtures
             BigEndian(0u), BigEndian(0u), BigEndian(0x40000000u));
     }
 
-    private static byte[] ItemList(string title) =>
-        Atom("ilst", Atom(new byte[] { 0xA9, (byte)'n', (byte)'a', (byte)'m' },
-            Atom("data", Concat(BigEndian(1u), BigEndian(0u), Encoding.UTF8.GetBytes(title)))));
-
     private static byte[] Fixed16(int value) => BigEndian(unchecked((uint)(value * 65536)));
 
     // ---------------------------------------------------------------- Matroska / WebM
@@ -186,7 +292,20 @@ internal static class VideoFixtures
         ulong defaultDurationNanoseconds = 33_333_333,
         int channels = 2,
         bool unknownSegmentSize = false,
-        int clusterBytes = 4096)
+        int clusterBytes = 4096,
+        string? description = null,
+        string? comment = null,
+        string? genre = null,
+        string? date = null,
+        string? studio = null,
+        string? publisher = null,
+        string? director = null,
+        string? language = null,
+        string? software = null,
+        string? author = null,
+        string[]? subtitleLanguages = null,
+        int chapters = 0,
+        string? writingApp = null)
     {
         var videoTrackBody = Concat(
             Element(0xE0, Concat(
@@ -207,12 +326,73 @@ internal static class VideoFixtures
             Element(0x86, Text(audioCodec)),
             Element(0xE1, Concat(Element(0x9F, UInt(channels)), Element(0xB5, Float(48000.0))))));
 
-        var info = Element(0x1549A966, Concat(
+        var tracks = new List<byte[]> { videoTrack, audioTrack };
+        if (subtitleLanguages is not null)
+        {
+            foreach (var subtitleLanguage in subtitleLanguages)
+            {
+                tracks.Add(Element(0xAE, Concat(
+                    Element(0x83, UInt(17)),
+                    Element(0x86, Text("S_TEXT/UTF8")),
+                    Element(0x22B59C, Text(subtitleLanguage)))));
+            }
+        }
+
+        var infoParts = new List<byte[]>
+        {
             Element(0x2AD7B1, UInt(timecodeScale)),
             Element(0x4489, Float(duration)),
-            Element(0x7BA9, Text(title))));
+            Element(0x7BA9, Text(title))
+        };
+        if (writingApp is not null)
+        {
+            infoParts.Add(Element(0x5741, Text(writingApp)));
+        }
 
-        var segmentBody = Concat(info, Element(0x1654AE6B, Concat(videoTrack, audioTrack)), new byte[clusterBytes]);
+        var info = Element(0x1549A966, Concat(infoParts.ToArray()));
+
+        var tagPairs = new List<(string Name, string? Value)>
+        {
+            ("DESCRIPTION", description),
+            ("COMMENT", comment),
+            ("GENRE", genre),
+            ("DATE_RELEASED", date),
+            ("STUDIO", studio),
+            ("PUBLISHER", publisher),
+            ("DIRECTOR", director),
+            ("LANGUAGE", language),
+            ("ENCODER", software),
+            ("ARTIST", author)
+        };
+        var tagEntries = new List<byte[]>();
+        foreach (var (name, value) in tagPairs)
+        {
+            if (value is null)
+            {
+                continue;
+            }
+
+            tagEntries.Add(Element(0x7373, Concat(
+                Element(0x63C0, []),
+                Element(0x67C8, Concat(
+                    Element(0x45A3, Text(name)),
+                    Element(0x4487, Text(value)))))));
+        }
+
+        var tags = tagEntries.Count > 0 ? Element(0x1254C367, Concat(tagEntries.ToArray())) : [];
+
+        var chapterAtoms = new List<byte[]>();
+        for (var index = 0; index < chapters; index++)
+        {
+            chapterAtoms.Add(Element(0xB6, Element(0x80, Element(0x85, Text($"Chapter {index + 1}")))));
+        }
+
+        var chaptersBlock = chapters > 0
+            ? Element(0x1043A770, Element(0x45B9, Concat(chapterAtoms.ToArray())))
+            : [];
+
+        var segmentBody = Concat(info, Element(0x1654AE6B, Concat(tracks.ToArray())), tags, chaptersBlock,
+            new byte[clusterBytes]);
         var segment = unknownSegmentSize
             ? Concat(Id(0x18538067), UnknownSize(8), segmentBody)
             : Element(0x18538067, segmentBody);
@@ -242,8 +422,21 @@ internal static class VideoFixtures
         uint streamLength = 250,
         ushort audioFormatTag = 0x0055,
         bool withAudioStream = true,
-        int moviBytes = 4096)
+        int moviBytes = 4096,
+        string? title = null,
+        string? description = null,
+        string? comment = null,
+        string? genre = null,
+        string? date = null,
+        string? studio = null,
+        string? publisher = null,
+        string? director = null,
+        string? language = null,
+        string? software = null,
+        string? author = null,
+        bool withSubtitleStream = false)
     {
+        var streamCount = 1u + (withAudioStream ? 1u : 0u) + (withSubtitleStream ? 1u : 0u);
         var avih = Chunk("avih", Concat(
             LittleEndian(microSecondsPerFrame),
             LittleEndian(0u),                       // max bytes per second
@@ -251,7 +444,7 @@ internal static class VideoFixtures
             LittleEndian(0x10u),                    // flags: AVIF_HASINDEX
             LittleEndian(totalFrames),
             LittleEndian(0u),                       // initial frames
-            LittleEndian(withAudioStream ? 2u : 1u),// streams
+            LittleEndian(streamCount),              // streams
             LittleEndian(0u),                       // suggested buffer size
             LittleEndian((uint)width),
             LittleEndian((uint)height),
@@ -269,10 +462,39 @@ internal static class VideoFixtures
                 Chunk("strf", WaveFormatEx(audioFormatTag, channels: 2, sampleRate: 44100)))));
         }
 
+        if (withSubtitleStream)
+        {
+            streams.Add(List("strl", Chunk("strh", StreamHeader("txts", "    ", 1, 1, 0))));
+        }
+
         var hdrl = List("hdrl", Concat(streams.ToArray()));
+        var infoPairs = new List<(string Id, string? Value)>
+        {
+            ("INAM", title),
+            ("ISBJ", description),
+            ("ICMT", comment),
+            ("IGNR", genre),
+            ("ICRD", date),
+            ("IPRD", publisher),
+            ("ISTD", studio),
+            ("ISFT", software),
+            ("ILNG", language),
+            ("IDIR", director),
+            ("IART", author)
+        };
+        var infoChunks = new List<byte[]>();
+        foreach (var (id, value) in infoPairs)
+        {
+            if (value is not null)
+            {
+                infoChunks.Add(Chunk(id, Encoding.UTF8.GetBytes(value + "\0")));
+            }
+        }
+
+        var info = infoChunks.Count > 0 ? List("INFO", Concat(infoChunks.ToArray())) : [];
         var movi = List("movi", new byte[moviBytes]);
 
-        var body = Concat(hdrl, movi);
+        var body = Concat(hdrl, info, movi);
         return Concat(Encoding.ASCII.GetBytes("RIFF"), LittleEndian((uint)(body.Length + 4)),
             Encoding.ASCII.GetBytes("AVI "), body);
     }

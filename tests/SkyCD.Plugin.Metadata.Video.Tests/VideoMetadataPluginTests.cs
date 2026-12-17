@@ -88,6 +88,207 @@ public class VideoMetadataPluginTests
     }
 
     [Fact]
+    public async Task Mp4_PublishesDescriptiveTagsSubtitleTracksAndChapters()
+    {
+        var result = await ExtractAsync(VideoFixtures.Mp4(
+            description: "A description",
+            comment: "A comment",
+            genre: "Documentary",
+            date: "2024-05-01",
+            studio: "Studio One",
+            publisher: "Publisher One",
+            director: "Director One",
+            language: "eng",
+            software: "Encoder One",
+            author: "Author One",
+            subtitleLanguages: ["eng", "fra"],
+            chapterCount: 3), ".mp4", "video/mp4");
+
+        Assert.Equal("Test Video", Text(result, KnownPropertyKeys.Title));
+        Assert.Equal("A description", Text(result, KnownPropertyKeys.Description));
+        Assert.Equal("A comment", Text(result, KnownPropertyKeys.Comment));
+        Assert.Equal("Documentary", Text(result, KnownPropertyKeys.Genre));
+        Assert.Equal(2024L, Integer(result, KnownPropertyKeys.Year));
+        Assert.Equal("Studio One", Text(result, VideoSchema.Studio));
+        Assert.Equal("Publisher One", Text(result, VideoSchema.Publisher));
+        Assert.Equal("Director One", Text(result, VideoSchema.Director));
+        Assert.Equal("eng", Text(result, VideoSchema.Language));
+        Assert.Equal("Encoder One", Text(result, KnownPropertyKeys.Software));
+        Assert.Equal("Author One", Text(result, KnownPropertyKeys.Author));
+        Assert.Equal(1L, Integer(result, KnownPropertyKeys.VideoStreamCount));
+        Assert.Equal(1L, Integer(result, KnownPropertyKeys.AudioStreamCount));
+        Assert.Equal(2L, Integer(result, VideoSchema.SubtitleStreamCount));
+        Assert.Equal("eng; fra", Text(result, VideoSchema.SubtitleLanguages));
+        Assert.Equal(3L, Integer(result, VideoSchema.ChapterCount));
+    }
+
+    [Fact]
+    public async Task QuickTime_PublishesMetadataKeysTagsAndSubtitleLanguages()
+    {
+        var result = await ExtractAsync(VideoFixtures.Mp4(
+            videoCodec: "hvc1",
+            title: null,
+            brand: "qt  ",
+            useMetadataKeys: true,
+            description: "Key description",
+            comment: "Key comment",
+            genre: "Short",
+            date: "2023-12-31",
+            studio: "Key Studio",
+            publisher: "Key Publisher",
+            director: "Key Director",
+            language: "spa",
+            software: "Key Encoder",
+            author: "Key Author",
+            subtitleLanguages: ["spa"],
+            chapterCount: 1), ".mov", "video/quicktime");
+
+        Assert.Equal("mov", Text(result, KnownPropertyKeys.Container));
+        Assert.Equal("Key description", Text(result, KnownPropertyKeys.Description));
+        Assert.Equal("Key comment", Text(result, KnownPropertyKeys.Comment));
+        Assert.Equal("Short", Text(result, KnownPropertyKeys.Genre));
+        Assert.Equal(2023L, Integer(result, KnownPropertyKeys.Year));
+        Assert.Equal("Key Studio", Text(result, VideoSchema.Studio));
+        Assert.Equal("Key Publisher", Text(result, VideoSchema.Publisher));
+        Assert.Equal("Key Director", Text(result, VideoSchema.Director));
+        Assert.Equal("spa", Text(result, VideoSchema.Language));
+        Assert.Equal("Key Encoder", Text(result, KnownPropertyKeys.Software));
+        Assert.Equal("Key Author", Text(result, KnownPropertyKeys.Author));
+        Assert.Equal(1L, Integer(result, VideoSchema.SubtitleStreamCount));
+        Assert.Equal("spa", Text(result, VideoSchema.SubtitleLanguages));
+        Assert.Equal(1L, Integer(result, VideoSchema.ChapterCount));
+    }
+
+    [Fact]
+    public async Task Matroska_PublishesTagsSubtitleLanguagesAndChapters()
+    {
+        var result = await ExtractAsync(VideoFixtures.Matroska(
+            description: "MKV description",
+            comment: "MKV comment",
+            genre: "Sci-Fi",
+            date: "2021-08-09",
+            studio: "MKV Studio",
+            publisher: "MKV Publisher",
+            director: "MKV Director",
+            language: "jpn",
+            software: "MKVToolNix",
+            author: "MKV Author",
+            subtitleLanguages: ["eng", "deu"],
+            chapters: 2), ".mkv", "video/x-matroska");
+
+        Assert.Equal("Test Matroska", Text(result, KnownPropertyKeys.Title));
+        Assert.Equal("MKV description", Text(result, KnownPropertyKeys.Description));
+        Assert.Equal("MKV comment", Text(result, KnownPropertyKeys.Comment));
+        Assert.Equal("Sci-Fi", Text(result, KnownPropertyKeys.Genre));
+        Assert.Equal(2021L, Integer(result, KnownPropertyKeys.Year));
+        Assert.Equal("MKV Studio", Text(result, VideoSchema.Studio));
+        Assert.Equal("MKV Publisher", Text(result, VideoSchema.Publisher));
+        Assert.Equal("MKV Director", Text(result, VideoSchema.Director));
+        Assert.Equal("jpn", Text(result, VideoSchema.Language));
+        Assert.Equal("MKVToolNix", Text(result, KnownPropertyKeys.Software));
+        Assert.Equal("MKV Author", Text(result, KnownPropertyKeys.Author));
+        Assert.Equal(2L, Integer(result, VideoSchema.SubtitleStreamCount));
+        Assert.Equal("eng; deu", Text(result, VideoSchema.SubtitleLanguages));
+        Assert.Equal(2L, Integer(result, VideoSchema.ChapterCount));
+    }
+
+    [Fact]
+    public async Task Matroska_UsesWritingAppAsSoftwareFallback()
+    {
+        var result = await ExtractAsync(VideoFixtures.Matroska(writingApp: "Writer 2.0"),
+            ".mkv", "video/x-matroska");
+
+        Assert.Equal("Writer 2.0", Text(result, KnownPropertyKeys.Software));
+    }
+
+    [Fact]
+    public async Task Webm_PublishesTagsSubtitleCountAndChapters()
+    {
+        var result = await ExtractAsync(VideoFixtures.Matroska(
+            docType: "webm",
+            title: "Test WebM",
+            description: "WebM description",
+            genre: "News",
+            subtitleLanguages: ["eng"],
+            chapters: 1), ".webm", "video/webm");
+
+        Assert.Equal("webm", Text(result, KnownPropertyKeys.Container));
+        Assert.Equal("WebM description", Text(result, KnownPropertyKeys.Description));
+        Assert.Equal("News", Text(result, KnownPropertyKeys.Genre));
+        Assert.Equal(1L, Integer(result, VideoSchema.SubtitleStreamCount));
+        Assert.Equal("eng", Text(result, VideoSchema.SubtitleLanguages));
+        Assert.Equal(1L, Integer(result, VideoSchema.ChapterCount));
+    }
+
+    [Fact]
+    public async Task Avi_PublishesInfoTagsAndSubtitleStreamCount()
+    {
+        var result = await ExtractAsync(VideoFixtures.Avi(
+            title: "AVI Title",
+            description: "AVI description",
+            comment: "AVI comment",
+            genre: "Drama",
+            date: "1999-01-02",
+            studio: "AVI Studio",
+            publisher: "AVI Publisher",
+            director: "AVI Director",
+            language: "fra",
+            software: "AVI Encoder",
+            author: "AVI Author",
+            withSubtitleStream: true), ".avi", "video/x-msvideo");
+
+        Assert.Equal("AVI Title", Text(result, KnownPropertyKeys.Title));
+        Assert.Equal("AVI description", Text(result, KnownPropertyKeys.Description));
+        Assert.Equal("AVI comment", Text(result, KnownPropertyKeys.Comment));
+        Assert.Equal("Drama", Text(result, KnownPropertyKeys.Genre));
+        Assert.Equal(1999L, Integer(result, KnownPropertyKeys.Year));
+        Assert.Equal("AVI Studio", Text(result, VideoSchema.Studio));
+        Assert.Equal("AVI Publisher", Text(result, VideoSchema.Publisher));
+        Assert.Equal("AVI Director", Text(result, VideoSchema.Director));
+        Assert.Equal("fra", Text(result, VideoSchema.Language));
+        Assert.Equal("AVI Encoder", Text(result, KnownPropertyKeys.Software));
+        Assert.Equal("AVI Author", Text(result, KnownPropertyKeys.Author));
+        Assert.Equal(1L, Integer(result, VideoSchema.SubtitleStreamCount));
+        Assert.Null(Text(result, VideoSchema.SubtitleLanguages));
+        Assert.Null(Integer(result, VideoSchema.ChapterCount));
+    }
+
+    [Fact]
+    public async Task VideosWithoutDescriptiveTags_OmitTheOptionalFields()
+    {
+        var result = await ExtractAsync(VideoFixtures.Mp4(title: null), ".mp4", "video/mp4");
+
+        Assert.Null(Text(result, KnownPropertyKeys.Description));
+        Assert.Null(Text(result, KnownPropertyKeys.Comment));
+        Assert.Null(Text(result, KnownPropertyKeys.Genre));
+        Assert.Null(Integer(result, KnownPropertyKeys.Year));
+        Assert.Null(Text(result, VideoSchema.Studio));
+        Assert.Null(Text(result, VideoSchema.Publisher));
+        Assert.Null(Text(result, VideoSchema.Director));
+        Assert.Null(Text(result, VideoSchema.Language));
+        Assert.Null(Text(result, KnownPropertyKeys.Software));
+        Assert.Null(Text(result, KnownPropertyKeys.Author));
+        Assert.Null(Integer(result, VideoSchema.SubtitleStreamCount));
+        Assert.Null(Text(result, VideoSchema.SubtitleLanguages));
+        Assert.Null(Integer(result, VideoSchema.ChapterCount));
+    }
+
+    [Fact]
+    public async Task VideoTagsAndCounts_AreBounded()
+    {
+        var longDescription = new string('x', 600);
+        var result = await ExtractAsync(VideoFixtures.Mp4(
+            description: longDescription,
+            subtitleLanguages: Enumerable.Repeat("eng", 70).ToArray(),
+            chapterCount: 513), ".mp4", "video/mp4");
+
+        Assert.Equal(512, Text(result, KnownPropertyKeys.Description)?.Length);
+        Assert.Equal(64L, Integer(result, VideoSchema.SubtitleStreamCount));
+        Assert.Equal("eng", Text(result, VideoSchema.SubtitleLanguages));
+        Assert.Equal(512L, Integer(result, VideoSchema.ChapterCount));
+    }
+
+    [Fact]
     public async Task VideoWithoutAnAudioTrack_OmitsAudioFieldsRatherThanZeroingThem()
     {
         var result = await ExtractAsync(VideoFixtures.Mp4(withAudioTrack: false), ".mp4", "video/mp4");

@@ -14,7 +14,18 @@ public static class VideoSchema
 {
     public const string MetadataSchemaId = "skycd.video.metadata";
 
+    /// <summary>Version 2 adds descriptive tags, subtitle streams and chapter counts.</summary>
+    public const int SchemaVersion = 2;
+
     public const string PreviewSchemaId = "skycd.video.preview";
+
+    public const string Studio = "Studio";
+    public const string Publisher = "Publisher";
+    public const string Director = "Director";
+    public const string Language = "Language";
+    public const string SubtitleStreamCount = "SubtitleStreamCount";
+    public const string SubtitleLanguages = "SubtitleLanguages";
+    public const string ChapterCount = "ChapterCount";
 
     /// <summary>
     /// Extensions the plugin claims. <c>.m4a</c> is absent because that is the audio plugin's M4A entry

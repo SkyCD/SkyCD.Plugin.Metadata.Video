@@ -23,6 +23,7 @@ internal static class AviReader
 {
     private const int MaxChunks = 1024;
     private const int StreamHeaderLength = 56;
+    private const int MaxInfoChunks = 64;
 
     public static async Task<VideoProbe> ReadAsync(
         VideoSourceReader source,
@@ -56,8 +57,24 @@ internal static class AviReader
             Height = state.Height,
             VideoCodec = state.VideoCodec,
             AudioCodec = state.AudioCodec,
-            FrameRate = state.FrameRate
+            FrameRate = state.FrameRate,
+            Title = state.Title,
+            Description = state.Description,
+            Comment = state.Comment,
+            Genre = state.Genre,
+            Year = state.Year,
+            Studio = state.Studio,
+            Publisher = state.Publisher,
+            Director = state.Director,
+            Language = state.Language,
+            Software = state.Software,
+            Author = state.Author
         };
+
+        for (var index = 0; index < state.SubtitleStreamCount; index++)
+        {
+            probe.AddSubtitleStream();
+        }
 
         probe.Streams.Add(new VideoStreamInfo("video", state.VideoCodec, state.FrameRate, state.Width, state.Height, null));
         if (state.AudioCodec is not null)
@@ -130,6 +147,11 @@ internal static class AviReader
                     }
 
                     await WalkAsync(source, payloadStart + 4, payloadEnd, state, cancellationToken).ConfigureAwait(false);
+                }
+                else if (listType == "INFO")
+                {
+                    await ReadInfoListAsync(source, payloadStart + 4, payloadEnd, state, cancellationToken)
+                        .ConfigureAwait(false);
                 }
             }
             else if (fourCc == "strh")
@@ -228,6 +250,88 @@ internal static class AviReader
         }
     }
 
+    private static async Task ReadInfoListAsync(
+        VideoSourceReader source,
+        long start,
+        long end,
+        WalkState state,
+        CancellationToken cancellationToken)
+    {
+        var position = start;
+        var chunks = 0;
+        while (position + 8 <= end && chunks++ < MaxInfoChunks)
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+            var header = await source.ReadBytesAsync(position, 8, cancellationToken).ConfigureAwait(false);
+            if (header.Length < 8 || !VideoBinary.TryU32LE(header, 4, out var size) || size > int.MaxValue)
+            {
+                return;
+            }
+
+            var payloadStart = position + 8;
+            var payloadEnd = payloadStart + size;
+            if (payloadEnd > end)
+            {
+                return;
+            }
+
+            var id = Encoding.ASCII.GetString(header, 0, 4);
+            if (id is "INAM" or "ISBJ" or "ICMT" or "IGNR" or "ICRD" or "IPRD" or "ISTD" or "ISFT" or
+                "ILNG" or "IDIR" or "IART")
+            {
+                var length = (int)Math.Min(size, (uint)(VideoTags.MaxTextLength * 4));
+                var payload = await source.ReadBytesAsync(payloadStart, length, cancellationToken).ConfigureAwait(false);
+                var value = VideoTags.Clean(Encoding.UTF8.GetString(payload));
+                if (value is not null)
+                {
+                    ApplyInfoTag(state, id, value);
+                }
+            }
+
+            position = payloadStart + size + (size % 2 == 1 ? 1 : 0);
+        }
+    }
+
+    private static void ApplyInfoTag(WalkState state, string id, string value)
+    {
+        switch (id)
+        {
+            case "INAM":
+                state.Title ??= value;
+                break;
+            case "ISBJ":
+                state.Description ??= value;
+                break;
+            case "ICMT":
+                state.Comment ??= value;
+                break;
+            case "IGNR":
+                state.Genre ??= value;
+                break;
+            case "ICRD":
+                state.Year ??= VideoTags.ParseYear(value);
+                break;
+            case "IPRD":
+                state.Publisher ??= value;
+                break;
+            case "ISTD":
+                state.Studio ??= value;
+                break;
+            case "ISFT":
+                state.Software ??= value;
+                break;
+            case "ILNG":
+                state.Language ??= VideoTags.NormalizeLanguage(value);
+                break;
+            case "IDIR":
+                state.Director ??= value;
+                break;
+            case "IART":
+                state.Author ??= value;
+                break;
+        }
+    }
+
     private static async Task ReadStreamHeaderAsync(
         VideoSourceReader source,
         long payloadStart,
@@ -251,6 +355,16 @@ internal static class AviReader
         {
             state.StreamKind = "audio";
             state.AudioHandler = Encoding.ASCII.GetString(payload, 4, 4);
+        }
+        else if (streamType == "txts")
+        {
+            state.StreamKind = "subtitle";
+            if (state.SubtitleStreamCount < VideoTags.MaxSubtitleStreams)
+            {
+                state.SubtitleStreamCount++;
+            }
+
+            return;
         }
         else
         {
@@ -347,6 +461,18 @@ internal static class AviReader
         public string? VideoCodec { get; set; }
         public string? AudioCodec { get; set; }
         public int? Channels { get; set; }
+        public string? Title { get; set; }
+        public string? Description { get; set; }
+        public string? Comment { get; set; }
+        public string? Genre { get; set; }
+        public long? Year { get; set; }
+        public string? Studio { get; set; }
+        public string? Publisher { get; set; }
+        public string? Director { get; set; }
+        public string? Language { get; set; }
+        public string? Software { get; set; }
+        public string? Author { get; set; }
+        public int SubtitleStreamCount { get; set; }
 
         public void BeginStream()
         {
