@@ -105,4 +105,8 @@ How the plugin treats unusual files:
 
 ## License
 
-[MIT](LICENSE). Bundled dependencies retain their own licenses.
+[MIT](LICENSE). Bundled dependencies retain their own licenses:
+
+- [MetadataExtractor](third-party-licenses/MetadataExtractor) (Apache-2.0)
+- [OpenCvSharp4](third-party-licenses/OpenCvSharp4) (Apache-2.0)
+- [OpenCvSharp4.runtime.win](third-party-licenses/OpenCvSharp4.runtime.win) (Apache-2.0)
