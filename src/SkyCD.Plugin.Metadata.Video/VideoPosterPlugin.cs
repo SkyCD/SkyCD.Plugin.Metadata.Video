@@ -1,10 +1,10 @@
-using SkyCD.SDK.Properties;
+using SkyCD.SDK.Database.Catalog.Properties;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
 using SkyCD.Plugin.Metadata.Video.Models;
 using SkyCD.Plugin.Metadata.Video.Parsing;
 
@@ -21,7 +21,7 @@ namespace SkyCD.Plugin.Metadata.Video;
 /// no artifact: the metadata result stands on its own and the browser shows the honest "no preview stored"
 /// state. Nothing is ever downloaded.
 /// </remarks>
-public sealed class VideoPosterPlugin : IMetadataGatherer
+public sealed class VideoPosterPlugin : IMetadataGathererCapability
 {
     public string SourceId => VideoSchema.PreviewSchemaId;
     public string DisplayName => "Video Poster";

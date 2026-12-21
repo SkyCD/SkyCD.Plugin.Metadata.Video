@@ -1,11 +1,10 @@
-using SkyCD.SDK.Services;
 using SkyCD.SDK.Localization;
-using SkyCD.SDK.Properties;
+using SkyCD.SDK.Database.Catalog.Properties;
 using System;
 using System.Collections.Generic;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Media;
+using SkyCD.SDK.Scanning.Metadata.Gathering;
 using SkyCD.Plugin.Metadata.Video.Models;
 using SkyCD.Plugin.Metadata.Video.Parsing;
 
@@ -20,7 +19,7 @@ namespace SkyCD.Plugin.Metadata.Video;
 /// rotation metadata simply has no <see cref="KnownPropertyKeys.RotationDegrees"/> field instead of claiming to be
 /// upright.
 /// </remarks>
-public sealed class VideoMetadataPlugin : IMetadataGatherer
+public sealed class VideoMetadataPlugin : IMetadataGathererCapability
 {
     public string SourceId => VideoSchema.MetadataSchemaId;
     public string DisplayName => "Video Metadata";
