@@ -1,11 +1,11 @@
-using SkyCD.SDK.Properties;
+using SkyCD.SDK.Database.Catalog.Properties;
 using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using SkyCD.SDK.Capabilities.Media;
+
 using SkyCD.Plugin.Metadata.Video.Exceptions;
 using Xunit;
 using SkyCD.Plugin.Metadata.Video.Models;
