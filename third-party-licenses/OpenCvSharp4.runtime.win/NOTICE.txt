@@ -1,0 +1,8 @@
+FFmpeg videoio backend (bundled inside the OpenCvSharp4 runtime packages)
+Source: https://github.com/FFmpeg/FFmpeg
+License: GNU Lesser General Public License 2.1
+https://www.gnu.org/licenses/old-licenses/lgpl-2.1.html
+
+The Windows x64 runtime package also ships opencv_videoio_ffmpeg4130_64.dll, an LGPL-2.1 build of the
+FFmpeg-based OpenCV video I/O backend. It is loaded dynamically by OpenCV at runtime from the plugin
+folder, is not statically linked into SkyCD, and can be replaced by the operator.
